@@ -1,0 +1,371 @@
+{% extends "base.html" %}
+
+{% block title %}Identify Medicinal Plant Specimen – AyurLeaf AI Studio{% endblock %}
+
+{% block content %}
+<div class="container studio-container">
+    <div class="studio-header">
+        <span class="section-tag">Deep Learning Vision Engine</span>
+        <h1 class="studio-title">Ayurvedic Medicinal Leaf Identification Studio</h1>
+        <p class="studio-desc">
+            Upload or capture an authentic leaf specimen. The existing MobileNet model performs instant feature extraction (<25ms) and retrieves verified Ayurvedic monograph details from the database.
+        </p>
+    </div>
+
+    <!-- Main Two-Column Layout -->
+    <div class="main-layout">
+        <!-- Left Column: Upload & Controls -->
+        <section class="panel upload-panel">
+            <div class="panel-header">
+                <h2><span class="step-num">1</span> Upload Plant / Leaf Image</h2>
+                <p class="panel-desc">Upload a clear photo of an Ayurvedic medicinal leaf to identify the plant species.</p>
+            </div>
+
+            <!-- Native File Input -->
+            <input type="file" id="fileInput" accept=".png, .PNG, .jpg, .jpeg, .webp, image/png, image/jpeg, image/webp" class="file-input" style="display: none;">
+
+            <!-- Dropzone -->
+            <div class="dropzone" id="dropzone" title="Click anywhere or drag & drop a plant/leaf image">
+                <div class="dropzone-content" id="dropzonePrompt">
+                    <div class="upload-icon">🍃</div>
+                    <h3>Drag &amp; drop your leaf image here</h3>
+                    <p>or <button type="button" class="btn-browse" id="browseBtn">Browse from device</button></p>
+                    <span class="format-hint">Supports PNG, JPG, JPEG, WEBP (Alpha Transparency Safe)</span>
+                    <span class="png-badge">🖼️ Clipboard Paste (Ctrl + V) Supported</span>
+                </div>
+
+                <div class="preview-box hidden" id="previewBox">
+                    <img id="imagePreview" alt="Leaf Preview" class="preview-img" title="Click to pick a different image">
+                    <div class="preview-overlay">
+                        <button type="button" class="btn-change" id="changeBtn">📁 Pick New Image</button>
+                        <button type="button" class="btn-change btn-clear" id="clearBtn">✕ Clear</button>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Confidence Threshold Setting -->
+            <div class="setting-row">
+                <div class="setting-label-row">
+                    <label for="thresholdSlider">
+                        Confidence Threshold Gating: <strong id="thresholdVal">{{ (threshold * 100)|int }}%</strong>
+                    </label>
+                    <span class="tooltip-badge" title="Predictions below this score are treated as uncertain out-of-distribution images.">ℹ️</span>
+                </div>
+                <input type="range" id="thresholdSlider" min="30" max="95" step="1" value="{{ (threshold * 100)|int }}">
+                <span class="helper-text">Predictions below this score are gated to prevent false certainty. Default: 40%</span>
+            </div>
+
+            <!-- Identify Action Button -->
+            <button type="button" class="btn-primary" id="identifyBtn" disabled>
+                <span class="btn-text">Identify Plant Species</span>
+                <span class="spinner hidden" id="btnSpinner"></span>
+            </button>
+
+            <!-- Quick Test Samples with Plant Images -->
+            <div class="quick-samples-section">
+                <div class="quick-samples-header">
+                    <h3><span>⚡</span> Quick Test Specimen Images:</h3>
+                    <span class="samples-count-badge">Dataset Leaves</span>
+                </div>
+                <p class="samples-desc">Click any verified leaf photo below to load and test AI identification instantly:</p>
+                <div class="samples-grid">
+                    <button type="button" class="sample-chip has-thumb" data-class="Neem" data-num="1" title="Test with Neem leaf specimen">
+                        <img src="/sample-image/Neem/1" alt="Neem" class="chip-thumb" loading="lazy">
+                        <span>Neem</span>
+                    </button>
+                    <button type="button" class="sample-chip has-thumb" data-class="Tulshi" data-num="0" title="Test with Tulsi leaf specimen">
+                        <img src="/sample-image/Tulshi/0" alt="Tulsi" class="chip-thumb" loading="lazy">
+                        <span>Tulsi</span>
+                    </button>
+                    <button type="button" class="sample-chip has-thumb" data-class="AloeVera" data-num="0" title="Test with Aloe Vera specimen">
+                        <img src="/sample-image/AloeVera/0" alt="Aloe Vera" class="chip-thumb" loading="lazy">
+                        <span>Aloe Vera</span>
+                    </button>
+                    <button type="button" class="sample-chip has-thumb" data-class="Amla" data-num="0" title="Test with Amla leaf specimen">
+                        <img src="/sample-image/Amla/0" alt="Amla" class="chip-thumb" loading="lazy">
+                        <span>Amla</span>
+                    </button>
+                    <button type="button" class="sample-chip has-thumb" data-class="Ashwagandh" data-num="0" title="Test with Ashwagandha specimen">
+                        <img src="/sample-image/Ashwagandh/0" alt="Ashwagandha" class="chip-thumb" loading="lazy">
+                        <span>Ashwagandha</span>
+                    </button>
+                    <button type="button" class="sample-chip has-thumb" data-class="Turmeric" data-num="0" title="Test with Turmeric leaf specimen">
+                        <img src="/sample-image/Turmeric/0" alt="Turmeric" class="chip-thumb" loading="lazy">
+                        <span>Turmeric</span>
+                    </button>
+                    <button type="button" class="sample-chip has-thumb" data-class="Brahmi" data-num="0" title="Test with Brahmi leaf specimen">
+                        <img src="/sample-image/Brahmi/0" alt="Brahmi" class="chip-thumb" loading="lazy">
+                        <span>Brahmi</span>
+                    </button>
+                    <button type="button" class="sample-chip has-thumb" data-class="Ginger" data-num="0" title="Test with Ginger leaf specimen">
+                        <img src="/sample-image/Ginger/0" alt="Ginger" class="chip-thumb" loading="lazy">
+                        <span>Ginger</span>
+                    </button>
+                    <button type="button" class="sample-chip has-thumb" data-img-url="/static/images/plants/bael_1.png" title="Test with Bael leaf specimen">
+                        <img src="/static/images/plants/bael_1.png" alt="Bael" class="chip-thumb" loading="lazy">
+                        <span>Bael</span>
+                    </button>
+                    <button type="button" class="sample-chip has-thumb" data-img-url="/static/images/plants/bhringraj_1.png" title="Test with Bhringraj leaf specimen">
+                        <img src="/static/images/plants/bhringraj_1.png" alt="Bhringraj" class="chip-thumb" loading="lazy">
+                        <span>Bhringraj</span>
+                    </button>
+                    <button type="button" class="sample-chip has-thumb" data-img-url="/static/images/plants/castor_1.png" title="Test with Castor leaf specimen">
+                        <img src="/static/images/plants/castor_1.png" alt="Castor" class="chip-thumb" loading="lazy">
+                        <span>Castor</span>
+                    </button>
+                </div>
+            </div>
+        </section>
+
+        <!-- Right Column: Results & Ayurvedic Information -->
+        <section class="panel results-panel">
+            <div class="panel-header">
+                <h2><span class="step-num">2</span> Identification Results &amp; Monograph</h2>
+                <p class="panel-desc">Real-time prediction confidence and authentic Ayurvedic profile.</p>
+            </div>
+
+            <!-- Idle / Waiting State -->
+            <div class="idle-state" id="idleState">
+                <div class="idle-icon">🔬</div>
+                <h3>Awaiting Specimen Image</h3>
+                <p>Upload a leaf photograph on the left panel or click one of the quick test samples to run deep learning classification.</p>
+                <div class="idle-features">
+                    <span class="idle-pill">✓ 49 AI Species</span>
+                    <span class="idle-pill">✓ CPU Accelerated</span>
+                    <span class="idle-pill">✓ Relational Knowledge Base</span>
+                </div>
+            </div>
+
+            <!-- Results Container -->
+            <div class="results-container hidden" id="resultsContainer">
+                <!-- Status Banner -->
+                <div class="status-banner" id="statusBanner">
+                    <div class="status-badge-group">
+                        <span class="status-badge" id="statusBadge">Confident Match</span>
+                        <span class="status-badge badge-format" id="inputFormatBadge">PNG Format</span>
+                        <span class="status-badge badge-time" id="latencyVal">18.4 ms</span>
+                    </div>
+                    <div class="threshold-meta">
+                        Threshold: <span id="appliedThreshold">40%</span>
+                    </div>
+                </div>
+
+                <!-- Main Identification Card -->
+                <div class="identification-card">
+                    <div class="id-header-row">
+                        <div>
+                            <span class="prediction-label">Identified Species</span>
+                            <h3 class="plant-title" id="plantTitle">Neem (Margosa)</h3>
+                            <p class="confidence-subtitle" id="confidenceSubtitle">High Confidence Detection</p>
+                        </div>
+                        <div class="confidence-score-badge">
+                            <span class="conf-number" id="confidenceNumber">94.6%</span>
+                            <span class="conf-caption">Confidence</span>
+                        </div>
+                    </div>
+
+                    <!-- Visual Confidence Progress Bar -->
+                    <div class="confidence-progress-wrapper">
+                        <div class="confidence-progress-track">
+                            <div class="confidence-progress-fill" id="confidenceProgressBar" style="width: 94.6%;"></div>
+                        </div>
+                    </div>
+
+                    <!-- Top 3 Alternative Candidates -->
+                    <div class="candidates-box" id="candidatesBox">
+                        <h4>Top Prediction Distribution:</h4>
+                        <div class="candidates-list" id="candidatesList"></div>
+                    </div>
+
+                    <!-- Actions Row: Add to Favorites & View Full Profile -->
+                    <div class="result-actions-row">
+                        {% if current_user %}
+                            <button type="button" class="btn-result-action" id="resultFavBtn">
+                                <span class="fav-icon">❤️</span> <span id="resultFavText">Add to Favorites</span>
+                            </button>
+                        {% endif %}
+                        <a href="#" class="btn-result-action btn-profile-link" id="viewFullProfileBtn">
+                            <span>📖</span> View Complete Plant Monograph →
+                        </a>
+                    </div>
+                </div>
+
+                <!-- Uncertain Out-of-Distribution Banner -->
+                <div class="uncertain-banner hidden" id="uncertainBanner">
+                    <div class="uncertain-icon">⚠️</div>
+                    <div>
+                        <h4>Uncertain or Non-Plant Leaf Image</h4>
+                        <p id="uncertainMessage">The model confidence is below the safety threshold. Please ensure you upload a clear, focused leaf on a neutral background.</p>
+                    </div>
+                </div>
+
+                <!-- Curated Ayurvedic Information Card -->
+                <div class="ayurvedic-card" id="ayurvedicCard">
+                    <div class="ayur-header">
+                        <div class="ayur-header-icon">📜</div>
+                        <div>
+                            <h3>Curated Ayurvedic Botanical Monograph</h3>
+                            <p class="ayur-sub">Verified Classical Knowledge Base (No Generative Hallucinations)</p>
+                        </div>
+                    </div>
+
+                    <div class="info-grid">
+                        <div class="info-item">
+                            <span class="info-label">Botanical Name:</span>
+                            <span class="info-val botanical" id="infoBotanical">-</span>
+                        </div>
+                        <div class="info-item">
+                            <span class="info-label">Family / Habit:</span>
+                            <span class="info-val" id="infoFamily">-</span>
+                        </div>
+                        <div class="info-item">
+                            <span class="info-label">Classical / Common Names:</span>
+                            <span class="info-val" id="infoCommon">-</span>
+                        </div>
+                        <div class="info-item">
+                            <span class="info-label">Medicinal Parts Used:</span>
+                            <span class="info-val" id="infoParts">-</span>
+                        </div>
+                    </div>
+
+                    <div class="info-block">
+                        <h4>Traditionally Documented Uses:</h4>
+                        <p id="infoUses">-</p>
+                    </div>
+
+                    <div class="info-block">
+                        <h4>Traditional Preparation Methods:</h4>
+                        <p id="infoPreparation">-</p>
+                    </div>
+
+                    <div class="info-block precaution-block">
+                        <h4>⚠️ Precautions &amp; Contraindications:</h4>
+                        <p id="infoPrecautions">-</p>
+                    </div>
+
+                    <div class="info-block usage-block">
+                        <h4>💡 How Humans Can Use It:</h4>
+                        <p id="infoHowToUse">-</p>
+                    </div>
+
+                    <div class="ayur-disclaimer">
+                        <strong>Safety Note:</strong> <span id="disclaimerText">Plant identification is an AI-assisted prediction. Do not consume based solely on automated prediction.</span>
+                    </div>
+                </div>
+
+                <!-- Post-Identification Feedback Section -->
+                <div class="feedback-widget" id="feedbackWidget">
+                    <div class="feedback-prompt">
+                        <span>Was this plant identification accurate and helpful?</span>
+                        <div class="feedback-btn-group">
+                            <button type="button" class="btn-fb btn-fb-yes" id="fbYesBtn">👍 Yes, Helpful</button>
+                            <button type="button" class="btn-fb btn-fb-no" id="fbNoBtn">👎 No, Incorrect</button>
+                        </div>
+                    </div>
+
+                    <!-- Negative Feedback Reason Modal / Collapse -->
+                    <div class="feedback-reason-form hidden" id="fbReasonForm">
+                        <p class="fb-reason-title">Please tell us what went wrong:</p>
+                        <div class="fb-options">
+                            <label><input type="radio" name="fbReason" value="Wrong prediction" checked> Wrong plant prediction</label>
+                            <label><input type="radio" name="fbReason" value="Poor image quality"> Poor or blurry leaf image</label>
+                            <label><input type="radio" name="fbReason" value="Low confidence score"> Low confidence score</label>
+                            <label><input type="radio" name="fbReason" value="Other"> Other issue</label>
+                        </div>
+                        <textarea id="fbComment" class="fb-textarea" placeholder="Optional comments for botanical researchers..." rows="2"></textarea>
+                        <button type="button" class="btn-submit-fb" id="submitFbBtn">Submit Feedback</button>
+                    </div>
+
+                    <div class="feedback-thankyou hidden" id="fbThankYou">
+                        <span>✓ Thank you! Your feedback has been recorded for the curation team.</span>
+                    </div>
+                </div>
+            </div>
+        </section>
+    </div>
+    <!-- End Main Two-Column Layout -->
+
+    <!-- Botanical Specimen & Plant Visual Gallery Section (ONLY species with available images) -->
+    <section class="identify-gallery-section" id="identifyGallerySection">
+        <div class="gallery-section-header">
+            <div class="gallery-title-group">
+                <span class="section-tag">Botanical Reference Gallery</span>
+                <h2 class="gallery-title">🌿 Medicinal Plant Specimens &amp; Visual Library</h2>
+                <p class="gallery-desc">
+                    Browse verified botanical leaf specimens supported by the AyurLeaf vision engine. Click <strong>"⚡ Test in AI"</strong> on any specimen card below to test the deep learning model with authentic leaf photographs.
+                </p>
+            </div>
+
+            <!-- Gallery Controls: Search & Specimen Count -->
+            <div class="gallery-controls-bar">
+                <div class="gallery-filter-tabs">
+                    <span class="gallery-specimens-badge">⚡ Verified Visual Leaf Specimens</span>
+                </div>
+                <div class="gallery-search-box">
+                    <span class="search-icon">🔍</span>
+                    <input type="text" id="gallerySearchInput" placeholder="Search specimens (e.g. Neem, Tulsi, Aloe Vera, Amla)..." class="gallery-search-input">
+                </div>
+            </div>
+        </div>
+
+        <!-- Plant Cards Grid: Only render cards where image exists -->
+        <div class="specimens-grid" id="specimensGrid">
+            {% for plant in plants %}
+                {% set has_ai_image = plant.image_url or (plant.ai_class_name and plant.ai_class_name in classes) %}
+                {% if has_ai_image %}
+                <div class="specimen-card has-image"
+                     data-name="{{ plant.common_name|lower }}"
+                     data-scientific="{{ plant.scientific_name|lower }}">
+                    
+                    <!-- Card Media / Visual Container -->
+                    <div class="specimen-card-media">
+                        <img src="{{ plant.image_url or url_for('serve_plant_image', id_or_slug=plant.slug, img_idx=0) }}" 
+                             alt="{{ plant.common_name }}" 
+                             class="specimen-thumb-img" 
+                             loading="lazy"
+                             onerror="this.onerror=null; this.src='{{ url_for('serve_plant_image', id_or_slug=plant.slug, img_idx=0) }}';">
+                        <span class="media-badge badge-available">⚡ Leaf Specimen</span>
+                        <span class="category-pill">{{ plant.category or 'Herb' }}</span>
+                    </div>
+
+                    <!-- Card Body -->
+                    <div class="specimen-card-body">
+                        <h4 class="specimen-plant-name">{{ plant.common_name }}</h4>
+                        <p class="specimen-botanical-name"><em>{{ plant.scientific_name }}</em></p>
+                        
+                        <div class="specimen-status-row">
+                            <span class="status-indicator ready">● Verified AI Leaf Specimen</span>
+                        </div>
+
+                        <!-- Card Action Buttons -->
+                        <div class="specimen-card-actions">
+                            <button type="button" class="btn-action-test" 
+                                    {% if plant.ai_class_name and plant.ai_class_name in classes %}
+                                        data-class="{{ plant.ai_class_name }}" data-num="0"
+                                    {% else %}
+                                        data-img-url="{{ plant.image_url or url_for('serve_plant_image', id_or_slug=plant.slug, img_idx=0) }}"
+                                    {% endif %}>
+                                <span>⚡</span> Test in AI
+                            </button>
+                            <a href="/plant/{{ plant.slug }}" class="btn-action-mono" title="View Full Monograph">
+                                <span>📖</span> Monograph
+                            </a>
+                        </div>
+                    </div>
+                </div>
+                {% endif %}
+            {% endfor %}
+        </div>
+
+        <div class="gallery-empty hidden" id="galleryEmptyState">
+            <div class="empty-icon">🍃</div>
+            <h4>No matching plant specimens found</h4>
+            <p>Try searching for another species like <em>Neem, Tulsi, Aloe Vera, Amla, Ashwagandha</em>.</p>
+        </div>
+    </section>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script src="{{ url_for('static', filename='app.js') }}"></script>
+{% endblock %}

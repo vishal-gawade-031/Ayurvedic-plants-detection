@@ -1,0 +1,165 @@
+{% extends "base.html" %}
+
+{% block title %}User Profile – AyurLeaf{% endblock %}
+
+{% block content %}
+<div class="container page-container">
+    <div class="page-header">
+        <div class="page-header-text">
+            <span class="section-tag">Account Settings</span>
+            <h1 class="page-title">Personal Profile &amp; Preferences</h1>
+            <p class="page-desc">Manage your account credentials, view research activity, and update security passwords.</p>
+        </div>
+    </div>
+
+    <div class="profile-layout-grid">
+        <!-- Left: Profile Summary Card -->
+        <div class="profile-summary-sidebar">
+            <div class="profile-card-badge text-center">
+                <div class="avatar-circle-xl">{{ user.full_name[:1]|upper }}</div>
+                <h2>{{ user.full_name }}</h2>
+                <p class="user-handle">@{{ user.username }}</p>
+                <span class="role-badge role-{{ user.role }}">{{ user.role|upper }}</span>
+                <p class="member-since">Member Since: {{ user.created_at[:10] if user.created_at else '2026-10-12' }}</p>
+            </div>
+
+            <div class="profile-stats-list">
+                <div class="profile-stat-item">
+                    <span>❤️ Saved Favorites:</span>
+                    <strong>{{ favorites_count }}</strong>
+                </div>
+                <div class="profile-stat-item">
+                    <span>🔬 Scans Performed:</span>
+                    <strong>{{ history_count }}</strong>
+                </div>
+                <div class="profile-stat-item">
+                    <span>🛡️ Account Status:</span>
+                    <strong class="text-success">{{ user.status|capitalize if user.status else 'Active' }}</strong>
+                </div>
+            </div>
+
+            <div class="profile-actions-col">
+                <a href="{{ url_for('logout') }}" class="btn-logout-block">🚪 Sign Out of Account</a>
+            </div>
+        </div>
+
+        <!-- Right: Forms -->
+        <div class="profile-forms-column">
+            <!-- Edit Profile Form -->
+            <div class="settings-card">
+                <div class="card-icon-header">
+                    <span class="card-icon">👤</span>
+                    <div>
+                        <h3>Personal Information</h3>
+                        <p>Update your display name and contact email</p>
+                    </div>
+                </div>
+
+                <form id="editProfileForm" class="auth-form">
+                    <div class="form-group">
+                        <label for="profFullName">Full Name</label>
+                        <input type="text" id="profFullName" class="form-input" value="{{ user.full_name }}" required>
+                    </div>
+                    <div class="form-group">
+                        <label for="profEmail">Email Address</label>
+                        <input type="email" id="profEmail" class="form-input" value="{{ user.email }}" required>
+                    </div>
+                    <div class="form-group">
+                        <label>Username (Fixed)</label>
+                        <input type="text" class="form-input" value="{{ user.username }}" disabled style="background: #f1f5f9; cursor: not-allowed;">
+                    </div>
+                    <button type="submit" class="btn-primary" id="saveProfileBtn">Save Profile Changes</button>
+                </form>
+            </div>
+
+            <!-- Change Password Form -->
+            <div class="settings-card">
+                <div class="card-icon-header">
+                    <span class="card-icon">🔒</span>
+                    <div>
+                        <h3>Security &amp; Password</h3>
+                        <p>Ensure your account is protected with a strong password</p>
+                    </div>
+                </div>
+
+                <form id="changePasswordForm" class="auth-form">
+                    <div class="form-group">
+                        <label for="oldPassword">Current Password</label>
+                        <input type="password" id="oldPassword" class="form-input" placeholder="Enter current password" required>
+                    </div>
+                    <div class="form-grid-2">
+                        <div class="form-group">
+                            <label for="newPassword">New Password</label>
+                            <input type="password" id="newPassword" class="form-input" placeholder="At least 6 characters" required minlength="6">
+                        </div>
+                        <div class="form-group">
+                            <label for="confirmNewPassword">Confirm New Password</label>
+                            <input type="password" id="confirmNewPassword" class="form-input" placeholder="Repeat new password" required minlength="6">
+                        </div>
+                    </div>
+                    <button type="submit" class="btn-primary" id="savePasswordBtn">Update Password</button>
+                </form>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script>
+    // Edit Profile AJAX
+    const editProfileForm = document.getElementById("editProfileForm");
+    editProfileForm.addEventListener("submit", async (e) => {
+        e.preventDefault();
+        const full_name = document.getElementById("profFullName").value.trim();
+        const email = document.getElementById("profEmail").value.trim();
+
+        try {
+            const res = await fetch("/api/auth/profile", {
+                method: "POST",
+                headers: { "Content-Type": "application/json" },
+                body: JSON.stringify({ full_name, email })
+            });
+            const data = await res.json();
+            if (data.success) {
+                showToast(data.message || "Profile updated!", "success");
+            } else {
+                showToast(data.error || "Update failed", "error");
+            }
+        } catch (err) {
+            showToast("Network error updating profile", "error");
+        }
+    });
+
+    // Change Password AJAX
+    const changePasswordForm = document.getElementById("changePasswordForm");
+    changePasswordForm.addEventListener("submit", async (e) => {
+        e.preventDefault();
+        const old_password = document.getElementById("oldPassword").value;
+        const new_password = document.getElementById("newPassword").value;
+        const confirm_password = document.getElementById("confirmNewPassword").value;
+
+        if (new_password !== confirm_password) {
+            showToast("New passwords do not match", "error");
+            return;
+        }
+
+        try {
+            const res = await fetch("/api/auth/change-password", {
+                method: "POST",
+                headers: { "Content-Type": "application/json" },
+                body: JSON.stringify({ old_password, new_password, confirm_password })
+            });
+            const data = await res.json();
+            if (data.success) {
+                showToast(data.message || "Password updated successfully!", "success");
+                changePasswordForm.reset();
+            } else {
+                showToast(data.error || "Password update failed", "error");
+            }
+        } catch (err) {
+            showToast("Network error updating password", "error");
+        }
+    });
+</script>
+{% endblock %}

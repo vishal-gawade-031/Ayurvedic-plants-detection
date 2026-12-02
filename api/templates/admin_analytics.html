@@ -1,0 +1,128 @@
+{% extends "admin_base.html" %}
+
+{% block title %}Deep Analytics – AyurLeaf Admin{% endblock %}
+
+{% block content %}
+<div class="admin-page-header">
+    <div>
+        <h1 class="admin-page-title">Comprehensive AI &amp; Platform Analytics</h1>
+        <p class="admin-page-desc">In-depth breakdown of model performance, confidence distributions, and botanical inquiry patterns.</p>
+    </div>
+</div>
+
+<!-- Primary Stats Overview Row -->
+<div class="admin-metrics-grid mb-24">
+    <div class="admin-metric-card">
+        <div class="metric-top">
+            <span class="metric-label">Model Architecture</span>
+            <span class="metric-icon bg-blue">⚡</span>
+        </div>
+        <div class="metric-value">MobileNetV3</div>
+        <span class="metric-sub">Quantized CPU Optimized (&lt;25ms)</span>
+    </div>
+
+    <div class="admin-metric-card">
+        <div class="metric-top">
+            <span class="metric-label">Average Confidence</span>
+            <span class="metric-icon bg-green">🎯</span>
+        </div>
+        <div class="metric-value">{{ analytics.average_confidence }}%</div>
+        <span class="metric-sub">Across Accepted Inferences</span>
+    </div>
+
+    <div class="admin-metric-card">
+        <div class="metric-top">
+            <span class="metric-label">Identifications Executed</span>
+            <span class="metric-icon bg-purple">📊</span>
+        </div>
+        <div class="metric-value">{{ analytics.total_identifications }}</div>
+        <span class="metric-sub">Total Historical Scans</span>
+    </div>
+
+    <div class="admin-metric-card">
+        <div class="metric-top">
+            <span class="metric-label">Feedback Approval</span>
+            <span class="metric-icon bg-gold">⭐</span>
+        </div>
+        <div class="metric-value">
+            {% set total_fb = analytics.feedback_ratio.helpful + analytics.feedback_ratio.unhelpful %}
+            {% if total_fb > 0 %}
+                {{ "%.1f"|format(analytics.feedback_ratio.helpful / total_fb * 100) }}%
+            {% else %}
+                100%
+            {% endif %}
+        </div>
+        <span class="metric-sub">Helpful User Ratings</span>
+    </div>
+</div>
+
+<!-- Detailed Analytics Cards -->
+<div class="admin-charts-grid">
+    <!-- Top Species Identified Leaderboard -->
+    <div class="admin-card">
+        <div class="admin-card-header">
+            <div>
+                <h3>🏆 Top Identified Plant Species</h3>
+                <p>Volume distribution of user leaf submissions</p>
+            </div>
+            <span class="badge-status-green">Real-Time Data</span>
+        </div>
+        <div class="leaderboard-bars-list">
+            {% for item in analytics.top_plants %}
+                <div class="leaderboard-item">
+                    <div class="leaderboard-info">
+                        <span class="leaderboard-rank">#{{ loop.index }}</span>
+                        <strong class="leaderboard-name">{{ item.plant_name }}</strong>
+                        <span class="leaderboard-count">{{ item.scan_count }} scans</span>
+                    </div>
+                    <div class="leaderboard-track">
+                        <div class="leaderboard-fill" style="width: {{ (item.scan_count / (analytics.total_identifications or 1) * 100)|int + 20 }}%;"></div>
+                    </div>
+                </div>
+            {% else %}
+                <p class="text-muted">No identification scans logged yet.</p>
+            {% endfor %}
+        </div>
+    </div>
+
+    <!-- Confidence Tiers & Gating Analysis -->
+    <div class="admin-card">
+        <div class="admin-card-header">
+            <div>
+                <h3>🛡️ Confidence Gating Breakdown</h3>
+                <p>Threshold gating performance across tiers</p>
+            </div>
+            <span class="badge-status-blue">Safety Threshold: 40%</span>
+        </div>
+
+        <div class="analytics-detail-box">
+            <div class="analytics-tier-detail">
+                <div class="tier-badge-title">
+                    <span class="tier-dot bg-green"></span>
+                    <strong>High Confidence (&ge; 85%)</strong>
+                </div>
+                <p class="tier-desc">Immediate botanical identification with direct Ayurvedic profile retrieval.</p>
+                <div class="stat-highlight">{{ analytics.confidence_distribution.high }} scans</div>
+            </div>
+
+            <div class="analytics-tier-detail">
+                <div class="tier-badge-title">
+                    <span class="tier-dot bg-amber"></span>
+                    <strong>Moderate Confidence (60% - 84%)</strong>
+                </div>
+                <p class="tier-desc">Identified with secondary alternative suggestions.</p>
+                <div class="stat-highlight">{{ analytics.confidence_distribution.medium }} scans</div>
+            </div>
+
+            <div class="analytics-tier-detail">
+                <div class="tier-badge-title">
+                    <span class="tier-dot bg-red"></span>
+                    <strong>Gated / Low Confidence (&lt; 60%)</strong>
+                </div>
+                <p class="tier-desc">Protected by confidence gating to avoid misleading plant claims.</p>
+                <div class="stat-highlight">{{ analytics.confidence_distribution.low }} scans</div>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}

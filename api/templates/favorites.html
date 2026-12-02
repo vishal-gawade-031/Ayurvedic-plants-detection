@@ -1,0 +1,78 @@
+{% extends "base.html" %}
+
+{% block title %}My Favorite Plants – AyurLeaf{% endblock %}
+
+{% block content %}
+<div class="container page-container">
+    <div class="page-header">
+        <div class="page-header-text">
+            <span class="section-tag">Personal Bookmarks</span>
+            <h1 class="page-title">My Favorite Medicinal Plants</h1>
+            <p class="page-desc">
+                Quick access to your saved Ayurvedic monographs. Remove favorites or click to explore detailed monographs and preparation methods.
+            </p>
+        </div>
+        <div class="page-header-stats">
+            <div class="stat-bubble">
+                <strong>{{ favorites|length }}</strong>
+                <span>Favorites Saved</span>
+            </div>
+        </div>
+    </div>
+
+    {% if favorites %}
+        <div class="plants-cards-grid" id="favoritesGrid">
+            {% for plant in favorites %}
+                <div class="plant-card" id="favCard-{{ plant.id }}">
+                    <div class="plant-card-media">
+                        <img src="{{ url_for('serve_plant_image', id_or_slug=plant.slug, img_idx=0) }}" alt="{{ plant.common_name }}" class="plant-card-img" loading="lazy">
+                        <span class="plant-card-category-tag">{{ plant.category }}</span>
+                        <button type="button" class="btn-card-fav active" onclick="removeFavoriteFromPage({{ plant.id }})" title="Remove from Favorites">
+                            ❤️
+                        </button>
+                    </div>
+                    <div class="plant-card-content">
+                        <h3 class="plant-card-name">{{ plant.common_name }}</h3>
+                        <p class="plant-card-botanical">{{ plant.scientific_name }}</p>
+                        <p class="plant-card-local">{{ plant.local_name }}</p>
+                        <p class="plant-card-excerpt">{{ plant.description[:110] }}...</p>
+                        <div class="plant-card-footer">
+                            <span class="parts-pill">🌿 {{ plant.medicinal_parts.split(',')[0] }}</span>
+                            <a href="{{ url_for('plant_details_page', id_or_slug=plant.slug) }}" class="btn-card-details">View Details →</a>
+                        </div>
+                    </div>
+                </div>
+            {% endfor %}
+        </div>
+    {% else %}
+        <div class="empty-state-card">
+            <span class="empty-icon">🤍</span>
+            <h3>No Favorite Plants Saved Yet</h3>
+            <p>While browsing plants or identifying leaves, click the heart icon (❤️) on any specimen card to save it here for quick reference.</p>
+            <a href="{{ url_for('plants_page') }}" class="btn-hero-primary">Browse Plants</a>
+        </div>
+    {% endif %}
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script>
+    async function removeFavoriteFromPage(plantId) {
+        if (!confirm("Remove this plant from your saved favorites?")) return;
+        try {
+            const res = await fetch(`/api/favorites/${plantId}`, { method: "DELETE" });
+            const data = await res.json();
+            if (data.success) {
+                const card = document.getElementById(`favCard-${plantId}`);
+                if (card) {
+                    card.style.opacity = "0";
+                    setTimeout(() => card.remove(), 300);
+                }
+                showToast("Plant removed from favorites", "info");
+            }
+        } catch (err) {
+            showToast("Failed to remove favorite", "error");
+        }
+    }
+</script>
+{% endblock %}

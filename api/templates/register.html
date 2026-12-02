@@ -1,0 +1,141 @@
+{% extends "base.html" %}
+
+{% block title %}Create Account – AyurLeaf{% endblock %}
+
+{% block content %}
+<div class="auth-page-wrapper">
+    <div class="auth-card auth-card-wide">
+        <div class="auth-header text-center">
+            <span class="auth-icon">🌿</span>
+            <h1 class="auth-title">Create Free Account</h1>
+            <p class="auth-subtitle">Join the AyurLeaf botanical research and medicinal flora identification platform.</p>
+        </div>
+
+        <div id="registerAlert" class="auth-alert hidden"></div>
+
+        <form id="registerForm" class="auth-form" method="POST" action="{{ url_for('api_register') }}">
+            <!-- Full Name -->
+            <div class="form-group">
+                <label for="regFullName">Full Name <span class="req">*</span></label>
+                <div class="input-with-icon">
+                    <span class="input-icon">👤</span>
+                    <input type="text" id="regFullName" name="full_name" class="form-input" placeholder="e.g. Dr. Aryan Deshmukh" required autofocus>
+                </div>
+            </div>
+
+            <!-- Email & Username Grid -->
+            <div class="form-grid-2">
+                <div class="form-group">
+                    <label for="regEmail">Email Address <span class="req">*</span></label>
+                    <div class="input-with-icon">
+                        <span class="input-icon">✉️</span>
+                        <input type="email" id="regEmail" name="email" class="form-input" placeholder="e.g. aryan@ayurleaf.com" required>
+                    </div>
+                </div>
+                <div class="form-group">
+                    <label for="regUsername">Username <span class="req">*</span></label>
+                    <div class="input-with-icon">
+                        <span class="input-icon">🏷️</span>
+                        <input type="text" id="regUsername" name="username" class="form-input" placeholder="e.g. aryan_botanist" required>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Password & Confirm Password Grid -->
+            <div class="form-grid-2">
+                <div class="form-group">
+                    <label for="regPassword">Password <span class="req">*</span></label>
+                    <div class="input-with-icon">
+                        <span class="input-icon">🔒</span>
+                        <input type="password" id="regPassword" name="password" class="form-input" placeholder="At least 6 characters" required minlength="6">
+                    </div>
+                </div>
+                <div class="form-group">
+                    <label for="regConfirmPassword">Confirm Password <span class="req">*</span></label>
+                    <div class="input-with-icon">
+                        <span class="input-icon">🔐</span>
+                        <input type="password" id="regConfirmPassword" name="confirm_password" class="form-input" placeholder="Re-enter password" required minlength="6">
+                    </div>
+                </div>
+            </div>
+
+            <!-- Submit Button -->
+            <button type="submit" class="btn-auth-submit" id="regSubmitBtn">
+                <span class="btn-text">Complete Registration</span>
+                <span class="spinner hidden" id="regSpinner"></span>
+            </button>
+        </form>
+
+        <div class="auth-footer text-center">
+            <p>Already have an account? <a href="{{ url_for('login_page') }}" class="auth-link">Sign In here</a></p>
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script>
+    const regForm = document.getElementById("registerForm");
+    const regAlert = document.getElementById("registerAlert");
+    const regSubmitBtn = document.getElementById("regSubmitBtn");
+    const regSpinner = document.getElementById("regSpinner");
+
+    regForm.addEventListener("submit", async (e) => {
+        e.preventDefault();
+        regAlert.classList.add("hidden");
+
+        const fullName = document.getElementById("regFullName").value.trim();
+        const email = document.getElementById("regEmail").value.trim().toLowerCase();
+        const username = document.getElementById("regUsername").value.trim().toLowerCase();
+        const password = document.getElementById("regPassword").value;
+        const confirmPassword = document.getElementById("regConfirmPassword").value;
+
+        if (password !== confirmPassword) {
+            regAlert.textContent = "Passwords do not match. Please re-enter.";
+            regAlert.className = "auth-alert alert-danger";
+            regAlert.classList.remove("hidden");
+            return;
+        }
+
+        regSubmitBtn.disabled = true;
+        regSpinner.classList.remove("hidden");
+
+        try {
+            const res = await fetch("/api/auth/register", {
+                method: "POST",
+                headers: { "Content-Type": "application/json" },
+                body: JSON.stringify({
+                    full_name: fullName,
+                    email: email,
+                    username: username,
+                    password: password,
+                    confirm_password: confirmPassword
+                })
+            });
+
+            const data = await res.json();
+            regSubmitBtn.disabled = false;
+            regSpinner.classList.add("hidden");
+
+            if (data.success) {
+                if (typeof showToast === "function") {
+                    showToast(data.message || "Registration successful! Welcome.", "success");
+                }
+                setTimeout(() => {
+                    window.location.href = data.redirect_url || "/dashboard";
+                }, 600);
+            } else {
+                regAlert.textContent = data.error || "Registration failed.";
+                regAlert.className = "auth-alert alert-danger";
+                regAlert.classList.remove("hidden");
+            }
+        } catch (err) {
+            regSubmitBtn.disabled = false;
+            regSpinner.classList.add("hidden");
+            regAlert.textContent = "Network error registering account.";
+            regAlert.className = "auth-alert alert-danger";
+            regAlert.classList.remove("hidden");
+        }
+    });
+</script>
+{% endblock %}

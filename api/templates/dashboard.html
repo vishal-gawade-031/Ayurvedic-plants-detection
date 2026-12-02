@@ -1,0 +1,153 @@
+{% extends "base.html" %}
+
+{% block title %}User Dashboard – AyurLeaf{% endblock %}
+
+{% block content %}
+<div class="container page-container">
+    <!-- Welcome Banner -->
+    <div class="dashboard-hero-card">
+        <div class="dash-hero-content">
+            <span class="user-greeting-pill">🌿 Welcome Back</span>
+            <h1 class="dash-hero-title">Hello, {{ user.full_name }}!</h1>
+            <p class="dash-hero-desc">
+                Your personal botanical research portal. Review your recent leaf identifications, manage saved Ayurvedic monographs, and explore verified Indian medicinal flora.
+            </p>
+            <div class="dash-cta-row">
+                <a href="{{ url_for('identify_page') }}" class="btn-hero-primary">
+                    <span>📷</span> Scan / Identify Specimen
+                </a>
+                <a href="{{ url_for('plants_page') }}" class="btn-hero-secondary">
+                    <span>🌿</span> Explore Plants
+                </a>
+            </div>
+        </div>
+        <div class="dash-hero-badge">
+            <div class="avatar-circle-lg">{{ user.full_name[:1]|upper }}</div>
+            <span class="dash-user-handle">@{{ user.username }}</span>
+            <span class="role-badge role-{{ user.role }}">{{ user.role|upper }}</span>
+        </div>
+    </div>
+
+    <!-- 3 Key Metric Cards (Section 8 requirement) -->
+    <div class="dash-stats-grid">
+        <div class="stat-card">
+            <div class="stat-icon-wrap bg-green">🌿</div>
+            <div class="stat-info">
+                <span class="stat-card-label">Plants in Database</span>
+                <strong class="stat-card-val">{{ total_plants }}</strong>
+                <span class="stat-sub">{{ total_plants }} Curated Species</span>
+            </div>
+        </div>
+
+        <div class="stat-card">
+            <div class="stat-icon-wrap bg-blue">🔬</div>
+            <div class="stat-info">
+                <span class="stat-card-label">Identifications Performed</span>
+                <strong class="stat-card-val">{{ recent_history|length }}</strong>
+                <span class="stat-sub">Logged Scans</span>
+            </div>
+        </div>
+
+        <div class="stat-card">
+            <div class="stat-icon-wrap bg-gold">❤️</div>
+            <div class="stat-info">
+                <span class="stat-card-label">Saved Favorites</span>
+                <strong class="stat-card-val">{{ favorites|length }}</strong>
+                <span class="stat-sub">Bookmarked Monographs</span>
+            </div>
+        </div>
+    </div>
+
+    <!-- Two-Column Layout: Recent History & Favorites -->
+    <div class="dashboard-columns-grid">
+        <!-- Left: Recent Identifications -->
+        <div class="dash-col-card">
+            <div class="dash-card-header">
+                <div>
+                    <h3>🕒 Recent Leaf Identifications</h3>
+                    <p>Your recent computer vision scans with confidence scores</p>
+                </div>
+                <a href="{{ url_for('history_page') }}" class="btn-link-action">All History →</a>
+            </div>
+
+            {% if recent_history %}
+                <div class="recent-scans-list">
+                    {% for item in recent_history %}
+                        <div class="scan-history-row">
+                            <div class="scan-thumb-wrap">
+                                {% if item.image_url %}
+                                    <img src="{{ item.image_url }}" alt="{{ item.common_name or item.predicted_class }}" class="scan-thumb-img">
+                                {% else %}
+                                    <span class="scan-thumb-fallback">🍃</span>
+                                {% endif %}
+                            </div>
+                            <div class="scan-details">
+                                <h4>{{ item.common_name or item.predicted_class }}</h4>
+                                <p class="scan-sub">{{ item.scientific_name or 'Specimen Scan' }} • {{ item.created_at[:16] }}</p>
+                            </div>
+                            <div class="scan-conf-col">
+                                <span class="conf-badge-pill {% if item.confidence_percent >= 80 %}conf-high{% elif item.confidence_percent >= 50 %}conf-med{% else %}conf-low{% endif %}">
+                                    {{ "%.1f"|format(item.confidence_percent) }}%
+                                </span>
+                                {% if item.slug %}
+                                    <a href="{{ url_for('plant_details_page', id_or_slug=item.slug) }}" class="btn-scan-link">View →</a>
+                                {% endif %}
+                            </div>
+                        </div>
+                    {% endfor %}
+                </div>
+            {% else %}
+                <div class="dash-empty-box">
+                    <span>🔬</span>
+                    <p>No identifications recorded yet.</p>
+                    <a href="{{ url_for('identify_page') }}" class="btn-nav-primary">Run First Scan</a>
+                </div>
+            {% endif %}
+        </div>
+
+        <!-- Right: Favorite Plants & Educational Tip -->
+        <div class="dash-col-card">
+            <div class="dash-card-header">
+                <div>
+                    <h3>❤️ My Favorite Plants</h3>
+                    <p>Quick access to your saved botanical profiles</p>
+                </div>
+                <a href="{{ url_for('favorites_page') }}" class="btn-link-action">Manage Favorites →</a>
+            </div>
+
+            {% if favorites %}
+                <div class="dash-favorites-grid">
+                    {% for fav in favorites[:4] %}
+                        <div class="dash-fav-mini-card">
+                            <img src="{{ url_for('serve_plant_image', id_or_slug=fav.slug, img_idx=0) }}" alt="{{ fav.common_name }}" class="mini-fav-img">
+                            <div class="mini-fav-info">
+                                <h4>{{ fav.common_name }}</h4>
+                                <p>{{ fav.scientific_name }}</p>
+                                <span class="mini-cat-tag">{{ fav.category }}</span>
+                            </div>
+                            <a href="{{ url_for('plant_details_page', id_or_slug=fav.slug) }}" class="mini-fav-btn" title="View details">→</a>
+                        </div>
+                    {% endfor %}
+                </div>
+            {% else %}
+                <div class="dash-empty-box">
+                    <span>🤍</span>
+                    <p>You haven't bookmarked any favorite plants yet.</p>
+                    <a href="{{ url_for('plants_page') }}" class="btn-nav-secondary">Browse Plants</a>
+                </div>
+            {% endif %}
+
+            <!-- Daily Ayurvedic Tip Card -->
+            <div class="daily-tip-card">
+                <div class="tip-icon">💡</div>
+                <div class="tip-content">
+                    <h4>Daily Ayurvedic Knowledge Highlight</h4>
+                    <p>
+                        <strong>Tulsi &amp; Ginger Synergy:</strong> In classical Ayurvedic pharmacology, fresh Tulsi leaf Swarasa mixed with raw ginger juice and pure honey stimulates <em>Pranavaha Srotas</em> (respiratory micro-channels) and balances aggravated Kapha without depleting natural vitality.
+                    </p>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}

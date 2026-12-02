@@ -1,0 +1,133 @@
+{% extends "base.html" %}
+
+{% block title %}Compare Medicinal Plants – AyurLeaf{% endblock %}
+
+{% block content %}
+<div class="container page-container">
+    <div class="page-header text-center">
+        <span class="section-tag">Comparative Botanical Analysis</span>
+        <h1 class="page-title">Interactive Plant Comparison Matrix</h1>
+        <p class="page-desc">
+            Select two medicinal plant species from our curated repository to examine side-by-side morphological traits, categories, parts used, and traditional therapeutic indications.
+        </p>
+    </div>
+
+    <!-- Plant Selection Form -->
+    <div class="compare-selectors-card">
+        <form method="GET" action="{{ url_for('compare_page') }}" class="compare-form">
+            <div class="compare-select-col">
+                <label for="p1Select">Plant 1 (Specimen A):</label>
+                <select name="p1" id="p1Select" class="compare-select" onchange="this.form.submit()">
+                    {% for p in plants %}
+                        <option value="{{ p.id }}" {% if plant1 and plant1.id == p.id %}selected{% endif %}>
+                            {{ p.common_name }} ({{ p.scientific_name }})
+                        </option>
+                    {% endfor %}
+                </select>
+            </div>
+
+            <div class="compare-vs-badge">VS</div>
+
+            <div class="compare-select-col">
+                <label for="p2Select">Plant 2 (Specimen B):</label>
+                <select name="p2" id="p2Select" class="compare-select" onchange="this.form.submit()">
+                    {% for p in plants %}
+                        <option value="{{ p.id }}" {% if plant2 and plant2.id == p.id %}selected{% endif %}>
+                            {{ p.common_name }} ({{ p.scientific_name }})
+                        </option>
+                    {% endfor %}
+                </select>
+            </div>
+        </form>
+    </div>
+
+    <!-- Side-by-Side Comparison Matrix -->
+    {% if plant1 and plant2 %}
+        <div class="comparison-matrix-wrapper">
+            <div class="compare-grid">
+                <!-- Column 1: Plant 1 -->
+                <div class="compare-plant-col">
+                    <div class="compare-card-top">
+                        <img src="{{ url_for('serve_plant_image', id_or_slug=plant1.slug, img_idx=0) }}" 
+                             alt="{{ plant1.common_name }}" 
+                             class="compare-img">
+                        <span class="category-badge">{{ plant1.category }}</span>
+                        <h2>{{ plant1.common_name }}</h2>
+                        <p class="botanical-sub">{{ plant1.scientific_name }}</p>
+                        <p class="local-sub">{{ plant1.local_name }}</p>
+                        <a href="{{ url_for('plant_details_page', id_or_slug=plant1.slug) }}" class="btn-card-details">Full Profile →</a>
+                    </div>
+
+                    <div class="compare-traits-list">
+                        <div class="trait-block">
+                            <span class="trait-title">Botanical Category</span>
+                            <p class="trait-val">{{ plant1.category }}</p>
+                        </div>
+                        <div class="trait-block">
+                            <span class="trait-title">Medicinal Parts Used</span>
+                            <p class="trait-val">{{ plant1.medicinal_parts }}</p>
+                        </div>
+                        <div class="trait-block">
+                            <span class="trait-title">Morphology &amp; Description</span>
+                            <p class="trait-val">{{ plant1.description }}</p>
+                        </div>
+                        <div class="trait-block">
+                            <span class="trait-title">Traditional Therapeutic Uses</span>
+                            <p class="trait-val">{{ plant1.traditional_uses }}</p>
+                        </div>
+                        <div class="trait-block">
+                            <span class="trait-title">Preparations &amp; Delivery</span>
+                            <p class="trait-val">{{ plant1.traditional_preparation or 'Kashayam / Churna / Infusion' }}</p>
+                        </div>
+                        <div class="trait-block precaution-trait">
+                            <span class="trait-title">⚠️ Precautions</span>
+                            <p class="trait-val">{{ plant1.precautions or 'Standard caution advised.' }}</p>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Column 2: Plant 2 -->
+                <div class="compare-plant-col">
+                    <div class="compare-card-top">
+                        <img src="{{ url_for('serve_plant_image', id_or_slug=plant2.slug, img_idx=0) }}" 
+                             alt="{{ plant2.common_name }}" 
+                             class="compare-img">
+                        <span class="category-badge">{{ plant2.category }}</span>
+                        <h2>{{ plant2.common_name }}</h2>
+                        <p class="botanical-sub">{{ plant2.scientific_name }}</p>
+                        <p class="local-sub">{{ plant2.local_name }}</p>
+                        <a href="{{ url_for('plant_details_page', id_or_slug=plant2.slug) }}" class="btn-card-details">Full Profile →</a>
+                    </div>
+
+                    <div class="compare-traits-list">
+                        <div class="trait-block">
+                            <span class="trait-title">Botanical Category</span>
+                            <p class="trait-val">{{ plant2.category }}</p>
+                        </div>
+                        <div class="trait-block">
+                            <span class="trait-title">Medicinal Parts Used</span>
+                            <p class="trait-val">{{ plant2.medicinal_parts }}</p>
+                        </div>
+                        <div class="trait-block">
+                            <span class="trait-title">Morphology &amp; Description</span>
+                            <p class="trait-val">{{ plant2.description }}</p>
+                        </div>
+                        <div class="trait-block">
+                            <span class="trait-title">Traditional Therapeutic Uses</span>
+                            <p class="trait-val">{{ plant2.traditional_uses }}</p>
+                        </div>
+                        <div class="trait-block">
+                            <span class="trait-title">Preparations &amp; Delivery</span>
+                            <p class="trait-val">{{ plant2.traditional_preparation or 'Kashayam / Churna / Infusion' }}</p>
+                        </div>
+                        <div class="trait-block precaution-trait">
+                            <span class="trait-title">⚠️ Precautions</span>
+                            <p class="trait-val">{{ plant2.precautions or 'Standard caution advised.' }}</p>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    {% endif %}
+</div>
+{% endblock %}

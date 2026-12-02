@@ -1,0 +1,131 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>{% block title %}AyurLeaf Admin Management Console{% endblock %}</title>
+    <!-- Modern Typography -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@300;400;500;600;700;800&family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+    {% block head %}{% endblock %}
+</head>
+<body class="admin-body">
+    <div class="admin-layout">
+        <!-- Sidebar Navigation (Section 44) -->
+        <aside class="admin-sidebar" id="adminSidebar">
+            <div class="admin-sidebar-header">
+                <a href="{{ url_for('admin_dashboard_page') }}" class="admin-brand">
+                    <span class="admin-logo">🌿</span>
+                    <div>
+                        <h2>AYURLEAF</h2>
+                        <span class="admin-badge">Admin Center</span>
+                    </div>
+                </a>
+            </div>
+
+            <nav class="admin-nav-menu">
+                <div class="admin-nav-label">Core Systems</div>
+                <a href="{{ url_for('admin_dashboard_page') }}" class="admin-nav-item {% if request.path in ['/admin', '/admin/dashboard'] %}active{% endif %}">
+                    <span>📊</span> Dashboard
+                </a>
+
+                <div class="admin-nav-label">Flora &amp; Dataset</div>
+                <a href="{{ url_for('admin_plants_page') }}" class="admin-nav-item {% if request.path == '/admin/plants' %}active{% endif %}">
+                    <span>🌿</span> All Plants
+                </a>
+                <a href="{{ url_for('admin_images_page') }}" class="admin-nav-item {% if request.path in ['/admin/images', '/admin/dataset'] %}active{% endif %}">
+                    <span>🖼️</span> Dataset &amp; Images
+                </a>
+
+                <div class="admin-nav-label">Platform &amp; Users</div>
+                <a href="{{ url_for('admin_users_page') }}" class="admin-nav-item {% if request.path == '/admin/users' %}active{% endif %}">
+                    <span>👥</span> User Accounts
+                </a>
+                <a href="{{ url_for('admin_identifications_page') }}" class="admin-nav-item {% if request.path == '/admin/identifications' %}active{% endif %}">
+                    <span>🔬</span> Identification Logs
+                </a>
+                <a href="{{ url_for('admin_feedback_page') }}" class="admin-nav-item {% if request.path == '/admin/feedback' %}active{% endif %}">
+                    <span>💬</span> User Feedback
+                </a>
+
+                <div class="admin-nav-label">Analytics &amp; Config</div>
+                <a href="{{ url_for('admin_analytics_page') }}" class="admin-nav-item {% if request.path == '/admin/analytics' %}active{% endif %}">
+                    <span>📈</span> Deep Analytics
+                </a>
+                <a href="{{ url_for('admin_settings_page') }}" class="admin-nav-item {% if request.path == '/admin/settings' %}active{% endif %}">
+                    <span>⚙️</span> System Settings
+                </a>
+
+                <div class="admin-sidebar-divider"></div>
+                <a href="{{ url_for('home') }}" class="admin-nav-item return-site">
+                    <span>🌐</span> View Public Site
+                </a>
+                <a href="{{ url_for('logout') }}" class="admin-nav-item logout-link text-danger">
+                    <span>🚪</span> Sign Out
+                </a>
+            </nav>
+        </aside>
+
+        <!-- Admin Main Content Area -->
+        <div class="admin-main">
+            <!-- Admin Topbar -->
+            <header class="admin-topbar">
+                <div class="admin-topbar-left">
+                    <button type="button" class="admin-sidebar-toggle" id="sidebarToggle" aria-label="Toggle Sidebar">
+                        <span>☰</span>
+                    </button>
+                    <span class="system-health-pill">
+                        <span class="health-dot"></span> System Online (Model Ready)
+                    </span>
+                </div>
+
+                <div class="admin-topbar-right">
+                    <a href="{{ url_for('identify_page') }}" class="btn-topbar-action" title="Test identification studio">
+                        <span>📷</span> Test Model
+                    </a>
+                    <div class="admin-user-pill">
+                        <span class="admin-avatar">{{ current_user.full_name[:1]|upper }}</span>
+                        <span class="admin-name">{{ current_user.full_name }}</span>
+                        <span class="admin-role-badge">ADMIN</span>
+                    </div>
+                </div>
+            </header>
+
+            <!-- Admin Body Content -->
+            <main class="admin-content-inner">
+                {% block content %}{% endblock %}
+            </main>
+        </div>
+    </div>
+
+    <!-- Global Toast Container -->
+    <div id="toastContainer" class="toast-container" aria-live="polite"></div>
+
+    <script>
+        function showToast(message, type = "success") {
+            const container = document.getElementById("toastContainer");
+            if (!container) return;
+            const toast = document.createElement("div");
+            toast.className = `toast-item toast-${type}`;
+            const icon = type === "success" ? "✓" : (type === "error" ? "✕" : "ℹ");
+            toast.innerHTML = `<span class="toast-icon">${icon}</span><span class="toast-msg">${message}</span>`;
+            container.appendChild(toast);
+            setTimeout(() => {
+                toast.classList.add("toast-fade-out");
+                setTimeout(() => toast.remove(), 400);
+            }, 3500);
+        }
+
+        const sidebarToggle = document.getElementById("sidebarToggle");
+        const adminSidebar = document.getElementById("adminSidebar");
+        if (sidebarToggle && adminSidebar) {
+            sidebarToggle.addEventListener("click", () => {
+                adminSidebar.classList.toggle("collapsed");
+            });
+        }
+    </script>
+    {% block scripts %}{% endblock %}
+</body>
+</html>

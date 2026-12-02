@@ -1,0 +1,5 @@
+Model Name,Train Accuracy,Val Accuracy,Test Accuracy,Macro F1,Macro Precision,Macro Recall,Parameters,Model Size (MB),CPU Latency (ms),CPU Latency (s),Training Duration (s),Overfitting Detected,Overfitting Note
+MobileNetV2,1.0,0.375,0.4583,0.375,0.3333,0.4583,2390936,9.35,32.96,0.033,110.2,True,Model is overfitting because of the extremely small dataset.
+MobileNetV3,0.9792,0.375,0.4167,0.3778,0.3646,0.4167,1003960,3.96,23.48,0.0235,35.8,True,Model is overfitting because of the extremely small dataset.
+EfficientNetB0,1.0,0.3333,0.3333,0.2667,0.2396,0.3333,4174612,16.21,34.51,0.0345,100.8,True,Model is overfitting because of the extremely small dataset.
+ResNet50,1.0,0.2083,0.4583,0.375,0.3333,0.4583,23773400,90.99,105.66,0.1057,332.2,True,Model is overfitting because of the extremely small dataset.

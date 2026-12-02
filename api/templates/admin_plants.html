@@ -1,0 +1,604 @@
+{% extends "admin_base.html" %}
+
+{% block title %}Manage Plants – AyurLeaf Admin{% endblock %}
+
+{% block content %}
+<div class="admin-page-header">
+    <div>
+        <h1 class="admin-page-title">Medicinal Plant Management ({{ plants|length }} Species)</h1>
+        <p class="admin-page-desc">Create, update, inspect, or manage botanical records and images in the relational database.</p>
+    </div>
+    <div class="admin-header-actions">
+        <button type="button" class="btn-primary" onclick="openPlantModal()">
+            <span>➕</span> Add New Plant
+        </button>
+    </div>
+</div>
+
+<!-- Search & Category Filter Bar -->
+<div class="admin-card mb-20">
+    <div class="admin-filter-bar">
+        <div class="admin-search-wrapper">
+            <span>🔍</span>
+            <input type="text" id="adminPlantSearch" placeholder="Filter plants by name or botanical family..." onkeyup="filterPlantTable()">
+        </div>
+        <div class="admin-select-wrapper">
+            <select id="adminCategoryFilter" onchange="filterPlantTable()">
+                <option value="">All Categories</option>
+                {% for cat in categories %}
+                    <option value="{{ cat }}">{{ cat }}</option>
+                {% endfor %}
+            </select>
+        </div>
+    </div>
+</div>
+
+<!-- Plants Table -->
+<div class="admin-card">
+    <div class="table-responsive">
+        <table class="data-table" id="plantsAdminTable">
+            <thead>
+                <tr>
+                    <th>ID</th>
+                    <th>Specimen</th>
+                    <th>Common Name</th>
+                    <th>Scientific Name</th>
+                    <th>Category</th>
+                    <th>Medicinal Parts</th>
+                    <th>AI Model Support</th>
+                    <th>Actions</th>
+                </tr>
+            </thead>
+            <tbody>
+                {% for plant in plants %}
+                    <tr class="plant-row" data-name="{{ plant.common_name|lower }} {{ plant.scientific_name|lower }}" data-cat="{{ plant.category }}">
+                        <td><strong>#{{ plant.id }}</strong></td>
+                        <td>
+                            <div style="display: flex; flex-direction: column; align-items: center; gap: 4px;">
+                                <img src="{{ url_for('serve_plant_image', id_or_slug=plant.slug, img_idx=0) }}" 
+                                     alt="{{ plant.common_name }}" 
+                                     class="table-thumb">
+                                <span class="specimen-count-tag">📷 4 Photos</span>
+                            </div>
+                        </td>
+                        <td>
+                            <strong>{{ plant.common_name }}</strong>
+                            <div class="text-muted text-sm">{{ plant.local_name }}</div>
+                        </td>
+                        <td><em>{{ plant.scientific_name }}</em></td>
+                        <td>
+                            <span class="category-pill-sm">{{ plant.category }}</span>
+                        </td>
+                        <td>{{ plant.medicinal_parts }}</td>
+                        <td>
+                            {% if plant.ai_class_name %}
+                                <span class="badge-status-green">✓ {{ plant.ai_class_name }}</span>
+                            {% else %}
+                                <span class="text-muted text-sm">Curated Flora</span>
+                            {% endif %}
+                        </td>
+                        <td>
+                            <div class="action-buttons-group">
+                                <a href="{{ url_for('plant_details_page', id_or_slug=plant.slug) }}" target="_blank" class="btn-sm btn-outline" title="Preview public profile">👁️</a>
+                                <button type="button" class="btn-sm btn-edit" onclick="editPlant({{ plant|tojson|safe }})" title="Edit record">✏️</button>
+                                <button type="button" class="btn-sm btn-delete" onclick="confirmDeletePlant({{ plant.id }}, '{{ plant.common_name }}')" title="Delete plant">🗑️</button>
+                            </div>
+                        </td>
+                    </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+</div>
+
+<!-- Add / Edit Plant Modal -->
+<div class="modal-overlay hidden" id="plantModal">
+    <div class="modal-card modal-lg" style="max-width: 820px;">
+        <div class="modal-header">
+            <div>
+                <h3 id="modalTitle">Add New Medicinal Plant</h3>
+                <span class="admin-badge" style="margin-top: 4px; display: inline-block;">Admin Exclusive Action</span>
+            </div>
+            <button type="button" class="modal-close-btn" onclick="closePlantModal()">✕</button>
+        </div>
+
+        <form id="plantForm" class="modal-form" enctype="multipart/form-data">
+            <input type="hidden" id="formPlantId">
+
+            <!-- Primary Botanical Data -->
+            <div class="form-grid-2">
+                <div class="form-group">
+                    <label for="formCommonName">Common Name <span class="req">*</span></label>
+                    <input type="text" id="formCommonName" class="form-input" placeholder="e.g. Tulsi (Holy Basil)" required>
+                </div>
+                <div class="form-group">
+                    <label for="formScientificName">Scientific / Botanical Name <span class="req">*</span></label>
+                    <input type="text" id="formScientificName" class="form-input" placeholder="e.g. Ocimum tenuiflorum" required>
+                </div>
+            </div>
+
+            <div class="form-grid-2">
+                <div class="form-group">
+                    <label for="formLocalName">Local / Sanskrit Name <span class="req">*</span></label>
+                    <input type="text" id="formLocalName" class="form-input" placeholder="e.g. तुळशी / Holy Basil / Surasa" required>
+                </div>
+                <div class="form-group">
+                    <label for="formCategory">Botanical Category <span class="req">*</span></label>
+                    <select id="formCategory" class="form-input" required>
+                        <option value="Herbs">Herbs</option>
+                        <option value="Trees">Trees</option>
+                        <option value="Spices">Spices</option>
+                        <option value="Shrubs">Shrubs</option>
+                        <option value="Climbers">Climbers</option>
+                        <option value="Flowers">Flowers</option>
+                    </select>
+                </div>
+            </div>
+
+            <div class="form-grid-2">
+                <div class="form-group">
+                    <label for="formMedicinalParts">Medicinal Parts Used <span class="req">*</span></label>
+                    <input type="text" id="formMedicinalParts" class="form-input" placeholder="e.g. Fresh leaves, seeds, root bark" required>
+                </div>
+                <div class="form-group">
+                    <label for="formAiClass">AI Vision Neural Class (Optional)</label>
+                    <select id="formAiClass" class="form-input">
+                        <option value="">None (Curated Flora Record)</option>
+                        {% if ai_classes %}
+                            {% for c in ai_classes %}
+                                <option value="{{ c }}">{{ c }}</option>
+                            {% endfor %}
+                        {% endif %}
+                    </select>
+                </div>
+            </div>
+
+            <!-- Photos Requirement Section (At least 4 required) -->
+            <div class="plant-photos-section" id="plantPhotosSection">
+                <div class="photos-section-header">
+                    <div>
+                        <h4 class="photos-section-title">
+                            <span>📸</span> Specimen Photos <span class="req">* (At Least 4 Photos Required)</span>
+                        </h4>
+                        <p class="photos-section-desc">
+                            Only admin users can add plants. You must provide at least 4 clear photos covering different parts (Leaf, Floral, Stem/Habit, and Medicinal Part).
+                        </p>
+                    </div>
+                    <div class="photos-status-pill status-pending" id="photoStatusBadge">
+                        <span id="photoStatusIcon">⚠️</span>
+                        <span id="photoStatusText">0 / 4 Photos Added (Need 4)</span>
+                    </div>
+                </div>
+
+                <!-- 4 Photo Cards Grid -->
+                <div class="photo-cards-grid">
+                    <!-- Photo 1: Leaf / Foliage Specimen -->
+                    <div class="photo-upload-card" id="photoCard1">
+                        <div class="photo-card-header">
+                            <span class="photo-step-badge">Photo 1</span>
+                            <span class="photo-role-label">Foliage / Leaf Specimen <span class="req">*</span></span>
+                        </div>
+                        <div class="photo-preview-area" onclick="document.getElementById('fileInput1').click()">
+                            <img id="imgPreview1" src="" alt="Photo 1" class="photo-preview-img hidden">
+                            <div class="photo-empty-placeholder" id="placeholder1">
+                                <span class="upload-icon">🌿</span>
+                                <p class="upload-hint">Upload Leaf Specimen</p>
+                            </div>
+                        </div>
+                        <div class="photo-card-actions">
+                            <label class="btn-file-select" for="fileInput1">
+                                <span>📁</span> Upload
+                                <input type="file" id="fileInput1" name="photo_1" accept="image/*" class="hidden-file-input" onchange="handlePhotoFile(1, this)">
+                            </label>
+                            <button type="button" class="btn-url-toggle" onclick="toggleUrlInput(1)" title="Enter URL">🔗 URL</button>
+                            <button type="button" class="btn-photo-remove hidden" id="removeBtn1" onclick="clearPhotoSlot(1)" title="Remove">✕</button>
+                        </div>
+                        <div class="photo-url-wrapper hidden" id="urlWrapper1">
+                            <input type="text" id="photoUrl1" class="form-input form-input-sm" placeholder="Paste image URL (https://...)" oninput="handleUrlInput(1, this.value)">
+                        </div>
+                    </div>
+
+                    <!-- Photo 2: Floral / Blossom Specimen -->
+                    <div class="photo-upload-card" id="photoCard2">
+                        <div class="photo-card-header">
+                            <span class="photo-step-badge">Photo 2</span>
+                            <span class="photo-role-label">Floral / Blossom / Inflorescence <span class="req">*</span></span>
+                        </div>
+                        <div class="photo-preview-area" onclick="document.getElementById('fileInput2').click()">
+                            <img id="imgPreview2" src="" alt="Photo 2" class="photo-preview-img hidden">
+                            <div class="photo-empty-placeholder" id="placeholder2">
+                                <span class="upload-icon">🌸</span>
+                                <p class="upload-hint">Upload Flower / Blossom</p>
+                            </div>
+                        </div>
+                        <div class="photo-card-actions">
+                            <label class="btn-file-select" for="fileInput2">
+                                <span>📁</span> Upload
+                                <input type="file" id="fileInput2" name="photo_2" accept="image/*" class="hidden-file-input" onchange="handlePhotoFile(2, this)">
+                            </label>
+                            <button type="button" class="btn-url-toggle" onclick="toggleUrlInput(2)" title="Enter URL">🔗 URL</button>
+                            <button type="button" class="btn-photo-remove hidden" id="removeBtn2" onclick="clearPhotoSlot(2)" title="Remove">✕</button>
+                        </div>
+                        <div class="photo-url-wrapper hidden" id="urlWrapper2">
+                            <input type="text" id="photoUrl2" class="form-input form-input-sm" placeholder="Paste image URL (https://...)" oninput="handleUrlInput(2, this.value)">
+                        </div>
+                    </div>
+
+                    <!-- Photo 3: Habit / Whole Plant / Stem -->
+                    <div class="photo-upload-card" id="photoCard3">
+                        <div class="photo-card-header">
+                            <span class="photo-step-badge">Photo 3</span>
+                            <span class="photo-role-label">Habit / Whole Plant / Stem <span class="req">*</span></span>
+                        </div>
+                        <div class="photo-preview-area" onclick="document.getElementById('fileInput3').click()">
+                            <img id="imgPreview3" src="" alt="Photo 3" class="photo-preview-img hidden">
+                            <div class="photo-empty-placeholder" id="placeholder3">
+                                <span class="upload-icon">🌱</span>
+                                <p class="upload-hint">Upload Plant Habit / Stem</p>
+                            </div>
+                        </div>
+                        <div class="photo-card-actions">
+                            <label class="btn-file-select" for="fileInput3">
+                                <span>📁</span> Upload
+                                <input type="file" id="fileInput3" name="photo_3" accept="image/*" class="hidden-file-input" onchange="handlePhotoFile(3, this)">
+                            </label>
+                            <button type="button" class="btn-url-toggle" onclick="toggleUrlInput(3)" title="Enter URL">🔗 URL</button>
+                            <button type="button" class="btn-photo-remove hidden" id="removeBtn3" onclick="clearPhotoSlot(3)" title="Remove">✕</button>
+                        </div>
+                        <div class="photo-url-wrapper hidden" id="urlWrapper3">
+                            <input type="text" id="photoUrl3" class="form-input form-input-sm" placeholder="Paste image URL (https://...)" oninput="handleUrlInput(3, this.value)">
+                        </div>
+                    </div>
+
+                    <!-- Photo 4: Medicinal Part / Fruit / Bark / Root -->
+                    <div class="photo-upload-card" id="photoCard4">
+                        <div class="photo-card-header">
+                            <span class="photo-step-badge">Photo 4</span>
+                            <span class="photo-role-label">Medicinal Part / Fruit / Bark <span class="req">*</span></span>
+                        </div>
+                        <div class="photo-preview-area" onclick="document.getElementById('fileInput4').click()">
+                            <img id="imgPreview4" src="" alt="Photo 4" class="photo-preview-img hidden">
+                            <div class="photo-empty-placeholder" id="placeholder4">
+                                <span class="upload-icon">🌰</span>
+                                <p class="upload-hint">Upload Medicinal Part / Fruit</p>
+                            </div>
+                        </div>
+                        <div class="photo-card-actions">
+                            <label class="btn-file-select" for="fileInput4">
+                                <span>📁</span> Upload
+                                <input type="file" id="fileInput4" name="photo_4" accept="image/*" class="hidden-file-input" onchange="handlePhotoFile(4, this)">
+                            </label>
+                            <button type="button" class="btn-url-toggle" onclick="toggleUrlInput(4)" title="Enter URL">🔗 URL</button>
+                            <button type="button" class="btn-photo-remove hidden" id="removeBtn4" onclick="clearPhotoSlot(4)" title="Remove">✕</button>
+                        </div>
+                        <div class="photo-url-wrapper hidden" id="urlWrapper4">
+                            <input type="text" id="photoUrl4" class="form-input form-input-sm" placeholder="Paste image URL (https://...)" oninput="handleUrlInput(4, this.value)">
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Monograph Descriptions & Traditional Knowledge -->
+            <div class="form-group">
+                <label for="formDescription">Morphology &amp; Botanical Description <span class="req">*</span></label>
+                <textarea id="formDescription" class="form-input" rows="3" placeholder="Comprehensive botanical overview, leaf shape, venation, bark appearance..." required></textarea>
+            </div>
+
+            <div class="form-group">
+                <label for="formTraditionalUses">Traditionally Documented Uses <span class="req">*</span></label>
+                <textarea id="formTraditionalUses" class="form-input" rows="3" placeholder="Classical Ayurvedic therapeutic indications (e.g. pacifies Pitta, relieves fever)..." required></textarea>
+            </div>
+
+            <div class="form-grid-2">
+                <div class="form-group">
+                    <label for="formPreparation">Preparation Methods</label>
+                    <input type="text" id="formPreparation" class="form-input" placeholder="e.g. Swarasa (fresh juice), Churna, Kashayam (decoction)">
+                </div>
+                <div class="form-group">
+                    <label for="formPrecautions">Precautions / Contraindications</label>
+                    <input type="text" id="formPrecautions" class="form-input" placeholder="e.g. Avoid high doses during active pregnancy without medical supervision">
+                </div>
+            </div>
+
+            <div class="form-group">
+                <label for="formReferences">Classical Reference Sources</label>
+                <input type="text" id="formReferences" class="form-input" placeholder="e.g. Ayurvedic Pharmacopoeia of India (API), Part I, Vol. II; Charaka Samhita">
+            </div>
+
+            <div class="modal-footer">
+                <button type="button" class="btn-nav-secondary" onclick="closePlantModal()">Cancel</button>
+                <button type="submit" class="btn-primary" id="savePlantBtn">
+                    <span>💾</span> Save Plant Monograph
+                </button>
+            </div>
+        </form>
+    </div>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script>
+    // In-memory slot state for preview and validation
+    const photoSlots = {
+        1: { file: null, url: "" },
+        2: { file: null, url: "" },
+        3: { file: null, url: "" },
+        4: { file: null, url: "" }
+    };
+
+    function filterPlantTable() {
+        const query = document.getElementById("adminPlantSearch").value.toLowerCase();
+        const cat = document.getElementById("adminCategoryFilter").value;
+        const rows = document.querySelectorAll(".plant-row");
+
+        rows.forEach(r => {
+            const nameMatch = r.getAttribute("data-name").includes(query);
+            const catMatch = !cat || r.getAttribute("data-cat") === cat;
+            r.style.display = (nameMatch && catMatch) ? "" : "none";
+        });
+    }
+
+    function handlePhotoFile(slot, input) {
+        if (!input.files || !input.files[0]) return;
+        const file = input.files[0];
+        photoSlots[slot].file = file;
+        photoSlots[slot].url = ""; // clear URL when file is picked
+        document.getElementById(`photoUrl${slot}`).value = "";
+
+        const reader = new FileReader();
+        reader.onload = (e) => {
+            const img = document.getElementById(`imgPreview${slot}`);
+            img.src = e.target.result;
+            img.classList.remove("hidden");
+            document.getElementById(`placeholder${slot}`).classList.add("hidden");
+            document.getElementById(`removeBtn${slot}`).classList.remove("hidden");
+            document.getElementById(`photoCard${slot}`).classList.add("photo-ready");
+            document.getElementById(`photoCard${slot}`).classList.remove("photo-invalid");
+            updatePhotoCount();
+        };
+        reader.readAsDataURL(file);
+    }
+
+    function toggleUrlInput(slot) {
+        const wrapper = document.getElementById(`urlWrapper${slot}`);
+        wrapper.classList.toggle("hidden");
+        if (!wrapper.classList.contains("hidden")) {
+            document.getElementById(`photoUrl${slot}`).focus();
+        }
+    }
+
+    function handleUrlInput(slot, val) {
+        val = val.trim();
+        photoSlots[slot].url = val;
+        const img = document.getElementById(`imgPreview${slot}`);
+        const placeholder = document.getElementById(`placeholder${slot}`);
+        const removeBtn = document.getElementById(`removeBtn${slot}`);
+        const card = document.getElementById(`photoCard${slot}`);
+
+        if (val.length > 5) {
+            photoSlots[slot].file = null;
+            document.getElementById(`fileInput${slot}`).value = "";
+            img.src = val;
+            img.classList.remove("hidden");
+            placeholder.classList.add("hidden");
+            removeBtn.classList.remove("hidden");
+            card.classList.add("photo-ready");
+            card.classList.remove("photo-invalid");
+        } else if (!photoSlots[slot].file) {
+            img.classList.add("hidden");
+            placeholder.classList.remove("hidden");
+            removeBtn.classList.add("hidden");
+            card.classList.remove("photo-ready");
+        }
+        updatePhotoCount();
+    }
+
+    function clearPhotoSlot(slot) {
+        photoSlots[slot].file = null;
+        photoSlots[slot].url = "";
+        document.getElementById(`fileInput${slot}`).value = "";
+        document.getElementById(`photoUrl${slot}`).value = "";
+        const img = document.getElementById(`imgPreview${slot}`);
+        img.src = "";
+        img.classList.add("hidden");
+        document.getElementById(`placeholder${slot}`).classList.remove("hidden");
+        document.getElementById(`removeBtn${slot}`).classList.add("hidden");
+        document.getElementById(`photoCard${slot}`).classList.remove("photo-ready");
+        document.getElementById(`urlWrapper${slot}`).classList.add("hidden");
+        updatePhotoCount();
+    }
+
+    function getValidPhotoCount() {
+        let count = 0;
+        for (let s = 1; s <= 4; s++) {
+            if (photoSlots[s].file || (photoSlots[s].url && photoSlots[s].url.trim())) {
+                count++;
+            }
+        }
+        return count;
+    }
+
+    function updatePhotoCount() {
+        const count = getValidPhotoCount();
+        const badge = document.getElementById("photoStatusBadge");
+        const icon = document.getElementById("photoStatusIcon");
+        const text = document.getElementById("photoStatusText");
+
+        if (count >= 4) {
+            badge.className = "photos-status-pill status-ready";
+            icon.textContent = "✓";
+            text.textContent = `${count} / 4 Photos Added (Requirement Met)`;
+        } else {
+            badge.className = "photos-status-pill status-pending";
+            icon.textContent = "⚠️";
+            text.textContent = `${count} / 4 Photos Added (Need ${4 - count} more)`;
+        }
+    }
+
+    function openPlantModal() {
+        document.getElementById("modalTitle").textContent = "Add New Medicinal Plant";
+        document.getElementById("formPlantId").value = "";
+        document.getElementById("plantForm").reset();
+
+        // Reset all 4 photo slots
+        for (let s = 1; s <= 4; s++) {
+            clearPhotoSlot(s);
+            document.getElementById(`photoCard${s}`).classList.remove("photo-invalid");
+        }
+        updatePhotoCount();
+        document.getElementById("plantModal").classList.remove("hidden");
+    }
+
+    function closePlantModal() {
+        document.getElementById("plantModal").classList.add("hidden");
+    }
+
+    function editPlant(plant) {
+        document.getElementById("modalTitle").textContent = `Edit Plant #${plant.id}: ${plant.common_name}`;
+        document.getElementById("formPlantId").value = plant.id;
+        document.getElementById("formCommonName").value = plant.common_name;
+        document.getElementById("formScientificName").value = plant.scientific_name;
+        document.getElementById("formLocalName").value = plant.local_name;
+        document.getElementById("formCategory").value = plant.category;
+        document.getElementById("formMedicinalParts").value = plant.medicinal_parts;
+        document.getElementById("formDescription").value = plant.description;
+        document.getElementById("formTraditionalUses").value = plant.traditional_uses;
+        document.getElementById("formPreparation").value = plant.traditional_preparation || "";
+        document.getElementById("formPrecautions").value = plant.precautions || "";
+        document.getElementById("formReferences").value = plant.reference_sources || "";
+        if (document.getElementById("formAiClass")) {
+            document.getElementById("formAiClass").value = plant.ai_class_name || "";
+        }
+
+        // Populate existing photos 1-4
+        const existingImgs = [
+            plant.image_url || `/plant-image/${plant.slug}/0`,
+            plant.image_url_2 || `/plant-image/${plant.slug}/1`,
+            plant.image_url_3 || `/plant-image/${plant.slug}/2`,
+            plant.image_url_4 || `/plant-image/${plant.slug}/3`
+        ];
+
+        for (let s = 1; s <= 4; s++) {
+            const url = existingImgs[s - 1];
+            photoSlots[s].file = null;
+            photoSlots[s].url = url;
+            document.getElementById(`photoUrl${s}`).value = url;
+            const img = document.getElementById(`imgPreview${s}`);
+            img.src = url;
+            img.classList.remove("hidden");
+            document.getElementById(`placeholder${s}`).classList.add("hidden");
+            document.getElementById(`removeBtn${s}`).classList.remove("hidden");
+            document.getElementById(`photoCard${s}`).classList.add("photo-ready");
+            document.getElementById(`photoCard${s}`).classList.remove("photo-invalid");
+        }
+
+        updatePhotoCount();
+        document.getElementById("plantModal").classList.remove("hidden");
+    }
+
+    document.getElementById("plantForm").addEventListener("submit", async (e) => {
+        e.preventDefault();
+
+        // 1. Validate required text fields
+        const commonName = document.getElementById("formCommonName").value.trim();
+        const scientificName = document.getElementById("formScientificName").value.trim();
+        const localName = document.getElementById("formLocalName").value.trim();
+        const category = document.getElementById("formCategory").value;
+        const medicinalParts = document.getElementById("formMedicinalParts").value.trim();
+        const description = document.getElementById("formDescription").value.trim();
+        const traditionalUses = document.getElementById("formTraditionalUses").value.trim();
+
+        if (!commonName || !scientificName || !localName || !category || !medicinalParts || !description || !traditionalUses) {
+            showToast("Please fill in all required plant monograph fields marked with *", "error");
+            return;
+        }
+
+        // 2. STRICT VALIDATION: Require AT LEAST 4 photos
+        const validPhotos = getValidPhotoCount();
+        if (validPhotos < 4) {
+            // Highlight empty slots
+            for (let s = 1; s <= 4; s++) {
+                if (!photoSlots[s].file && (!photoSlots[s].url || !photoSlots[s].url.trim())) {
+                    document.getElementById(`photoCard${s}`).classList.add("photo-invalid");
+                }
+            }
+            showToast(`⚠️ At least 4 photos of the plant are required before saving! Currently only ${validPhotos} photo(s) added.`, "error");
+            document.getElementById("plantPhotosSection").scrollIntoView({ behavior: "smooth" });
+            return;
+        }
+
+        const plantId = document.getElementById("formPlantId").value;
+        const saveBtn = document.getElementById("savePlantBtn");
+        const originalBtnHtml = saveBtn.innerHTML;
+        saveBtn.disabled = true;
+        saveBtn.innerHTML = "<span>⏳</span> Saving Monograph & Photos...";
+
+        // Build FormData for multipart upload
+        const formData = new FormData();
+        formData.append("common_name", commonName);
+        formData.append("scientific_name", scientificName);
+        formData.append("local_name", localName);
+        formData.append("category", category);
+        formData.append("medicinal_parts", medicinalParts);
+        formData.append("description", description);
+        formData.append("traditional_uses", traditionalUses);
+        formData.append("traditional_preparation", document.getElementById("formPreparation").value.trim());
+        formData.append("precautions", document.getElementById("formPrecautions").value.trim());
+        formData.append("reference_sources", document.getElementById("formReferences").value.trim());
+        
+        const aiClassElem = document.getElementById("formAiClass");
+        if (aiClassElem && aiClassElem.value) {
+            formData.append("ai_class_name", aiClassElem.value);
+        }
+
+        // Append 4 photos
+        for (let s = 1; s <= 4; s++) {
+            if (photoSlots[s].file) {
+                formData.append(`photo_${s}`, photoSlots[s].file);
+            } else if (photoSlots[s].url) {
+                formData.append(`photo_url_${s}`, photoSlots[s].url);
+            }
+        }
+
+        const url = plantId ? `/api/admin/plants/${plantId}` : `/api/admin/plants`;
+        const method = plantId ? "PUT" : "POST";
+
+        try {
+            const res = await fetch(url, {
+                method: method,
+                body: formData
+            });
+            const data = await res.json();
+            if (data.success) {
+                showToast(data.message || "Plant monograph saved successfully with 4 photos!", "success");
+                closePlantModal();
+                setTimeout(() => window.location.reload(), 700);
+            } else {
+                showToast(data.error || "Failed to save plant", "error");
+                saveBtn.disabled = false;
+                saveBtn.innerHTML = originalBtnHtml;
+            }
+        } catch (err) {
+            showToast("Network error saving plant: " + err.message, "error");
+            saveBtn.disabled = false;
+            saveBtn.innerHTML = originalBtnHtml;
+        }
+    });
+
+    async function confirmDeletePlant(id, name) {
+        if (!confirm(`Are you sure you want to delete "${name}"? This action cannot be undone.`)) return;
+        try {
+            const res = await fetch(`/api/admin/plants/${id}`, { method: "DELETE" });
+            const data = await res.json();
+            if (data.success) {
+                showToast("Plant removed successfully", "info");
+                setTimeout(() => window.location.reload(), 500);
+            } else {
+                showToast(data.error || "Failed to delete plant", "error");
+            }
+        } catch (err) {
+            showToast("Network error deleting plant", "error");
+        }
+    }
+</script>
+{% endblock %}

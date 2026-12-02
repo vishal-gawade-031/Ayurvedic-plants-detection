@@ -1,0 +1,111 @@
+{% extends "base.html" %}
+
+{% block title %}Browse Curated Medicinal Plants – AyurLeaf{% endblock %}
+
+{% block content %}
+<div class="container page-container">
+    <div class="page-header">
+        <div class="page-header-text">
+            <span class="section-tag">Comprehensive Flora Repository</span>
+            <h1 class="page-title">Curated Medicinal Plant Database ({{ plants|length }} Species)</h1>
+            <p class="page-desc">
+                Explore the complete verified catalog of Indian and Ayurvedic medicinal plants. Filter by growth category, search across botanical, English, and Sanskrit/vernacular names.
+            </p>
+        </div>
+        <div class="page-header-stats">
+            <div class="stat-bubble">
+                <strong>{{ plants|length }}</strong>
+                <span>Plants Displayed</span>
+            </div>
+        </div>
+    </div>
+
+    <!-- Filter & Search Controls Bar -->
+    <div class="filter-controls-bar">
+        <form method="GET" action="{{ url_for('plants_page') }}" class="search-filter-form" id="filterForm">
+            <!-- Search Input -->
+            <div class="search-input-wrapper">
+                <span class="search-icon">🔍</span>
+                <input type="text" name="search" id="plantSearch" class="search-input" 
+                       placeholder="Search by Common name, Botanical name, or Sanskrit (e.g. Tulsi, Ocimum, Neem)..." 
+                       value="{{ search_query }}">
+                {% if search_query %}
+                    <a href="{{ url_for('plants_page', category=active_category) }}" class="search-clear-btn" title="Clear Search">✕</a>
+                {% endif %}
+            </div>
+
+            <!-- Sort Dropdown -->
+            <div class="sort-select-wrapper">
+                <label for="sortSelect">Sort:</label>
+                <select name="sort" id="sortSelect" class="sort-select" onchange="document.getElementById('filterForm').submit()">
+                    <option value="asc" {% if sort_order == 'asc' %}selected{% endif %}>A to Z (Ascending)</option>
+                    <option value="desc" {% if sort_order == 'desc' %}selected{% endif %}>Z to A (Descending)</option>
+                </select>
+            </div>
+            <input type="hidden" name="category" value="{{ active_category }}">
+        </form>
+
+        <!-- Category Filter Pills -->
+        <div class="category-pills-row">
+            <a href="{{ url_for('plants_page', search=search_query, sort=sort_order) }}" 
+               class="cat-pill {% if not active_category %}active{% endif %}">
+                All Species ({{ plants|length }})
+            </a>
+            {% for cat in categories %}
+                <a href="{{ url_for('plants_page', category=cat, search=search_query, sort=sort_order) }}" 
+                   class="cat-pill {% if active_category == cat %}active{% endif %}">
+                    {{ cat }}
+                </a>
+            {% endfor %}
+        </div>
+    </div>
+
+    <!-- Plants Cards Grid -->
+    {% if plants %}
+        <div class="plants-cards-grid" id="plantsGrid">
+            {% for plant in plants %}
+                <div class="plant-card">
+                    <div class="plant-card-media">
+                        <img src="{{ plant.image_url or url_for('serve_plant_image', id_or_slug=plant.slug, img_idx=0) }}" 
+                             alt="{{ plant.common_name }}" 
+                             class="plant-card-img" 
+                             loading="lazy"
+                             onerror="this.onerror=null; this.src='{{ url_for('serve_plant_image', id_or_slug=plant.slug, img_idx=0) }}';">
+                        <span class="plant-card-category-tag">{{ plant.category }}</span>
+                        {% if plant.ai_class_name or plant.slug in ['bael', 'bakuchi', 'bala', 'banyan', 'bhringraj', 'castor'] %}
+                            <span class="ai-supported-pill" title="Directly identified by AI deep learning model">🧠 AI Model Specimen</span>
+                        {% endif %}
+                        {% if current_user %}
+                            <button type="button" 
+                                    class="btn-card-fav {% if plant.id in favorites_set %}active{% endif %}" 
+                                    onclick="togglePlantFavorite({{ plant.id }}, this)" 
+                                    title="{% if plant.id in favorites_set %}Remove from Favorites{% else %}Add to Favorites{% endif %}">
+                                ❤️
+                            </button>
+                        {% endif %}
+                    </div>
+                    <div class="plant-card-content">
+                        <h3 class="plant-card-name">{{ plant.common_name }}</h3>
+                        <p class="plant-card-botanical">{{ plant.scientific_name }}</p>
+                        <p class="plant-card-local">{{ plant.local_name }}</p>
+                        <p class="plant-card-excerpt">{{ plant.description[:110] }}...</p>
+                        <div class="plant-card-footer">
+                            <span class="parts-pill">🌿 {{ plant.medicinal_parts.split(',')[0] }}</span>
+                            <a href="{{ url_for('plant_details_page', id_or_slug=plant.slug) }}" class="btn-card-details">
+                                View Details →
+                            </a>
+                        </div>
+                    </div>
+                </div>
+            {% endfor %}
+        </div>
+    {% else %}
+        <div class="empty-state-card">
+            <span class="empty-icon">🍃</span>
+            <h3>No Plants Found Matching Your Query</h3>
+            <p>Try clearing your search terms or selecting "All Species" to browse the full catalog.</p>
+            <a href="{{ url_for('plants_page') }}" class="btn-nav-primary">Reset All Filters</a>
+        </div>
+    {% endif %}
+</div>
+{% endblock %}

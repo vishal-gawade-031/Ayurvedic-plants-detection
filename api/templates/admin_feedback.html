@@ -1,0 +1,102 @@
+{% extends "admin_base.html" %}
+
+{% block title %}User Feedback Review – AyurLeaf Admin{% endblock %}
+
+{% block content %}
+<div class="admin-page-header">
+    <div>
+        <h1 class="admin-page-title">User Feedback &amp; Prediction Quality Review</h1>
+        <p class="admin-page-desc">Review botanical community submissions, feedback on prediction accuracy, and quality issues.</p>
+    </div>
+    <div class="admin-header-actions">
+        <span class="stat-bubble">
+            <strong>{{ feedback|length }}</strong>
+            <span>Total Submissions</span>
+        </span>
+    </div>
+</div>
+
+<div class="admin-card">
+    <div class="table-responsive">
+        <table class="data-table">
+            <thead>
+                <tr>
+                    <th>ID</th>
+                    <th>User</th>
+                    <th>Associated Plant</th>
+                    <th>Rating</th>
+                    <th>Reported Reason / Comment</th>
+                    <th>Submission Date</th>
+                    <th>Status</th>
+                    <th>Change Status</th>
+                </tr>
+            </thead>
+            <tbody>
+                {% for fb in feedback %}
+                    <tr>
+                        <td><strong>#{{ fb.id }}</strong></td>
+                        <td>
+                            <strong>{{ fb.full_name or fb.username or 'Anonymous' }}</strong>
+                            {% if fb.email %}<div class="text-muted text-sm">{{ fb.email }}</div>{% endif %}
+                        </td>
+                        <td>
+                            <strong>{{ fb.common_name or 'Specimen' }}</strong>
+                            {% if fb.scientific_name %}<div class="text-muted text-sm"><em>{{ fb.scientific_name }}</em></div>{% endif %}
+                        </td>
+                        <td>
+                            {% if fb.is_helpful %}
+                                <span class="badge-helpful">👍 Helpful</span>
+                            {% else %}
+                                <span class="badge-unhelpful">👎 Unhelpful</span>
+                            {% endif %}
+                        </td>
+                        <td>
+                            {% if fb.reason %}
+                                <strong class="text-danger">{{ fb.reason }}</strong><br>
+                            {% endif %}
+                            <span>{{ fb.comment or 'No additional comment provided.' }}</span>
+                        </td>
+                        <td class="text-muted text-sm">{{ fb.created_at[:16] }}</td>
+                        <td>
+                            <span class="status-pill-{{ fb.status }}">{{ fb.status|upper }}</span>
+                        </td>
+                        <td>
+                            <div class="action-buttons-group">
+                                <button type="button" class="btn-sm btn-outline" onclick="updateFbStatus({{ fb.id }}, 'reviewed')">Reviewed</button>
+                                <button type="button" class="btn-sm btn-success" onclick="updateFbStatus({{ fb.id }}, 'resolved')">Resolved</button>
+                            </div>
+                        </td>
+                    </tr>
+                {% else %}
+                    <tr>
+                        <td colspan="8" class="text-center py-20 text-muted">No user feedback recorded yet.</td>
+                    </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script>
+    async function updateFbStatus(fbId, status) {
+        try {
+            const res = await fetch(`/api/admin/feedback/${fbId}`, {
+                method: "PUT",
+                headers: { "Content-Type": "application/json" },
+                body: JSON.stringify({ status: status })
+            });
+            const data = await res.json();
+            if (data.success) {
+                showToast(`Feedback #${fbId} marked as ${status}`, "success");
+                setTimeout(() => window.location.reload(), 500);
+            } else {
+                showToast(data.error || "Failed to update feedback", "error");
+            }
+        } catch (err) {
+            showToast("Network error updating feedback status", "error");
+        }
+    }
+</script>
+{% endblock %}

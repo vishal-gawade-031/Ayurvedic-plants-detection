@@ -1,0 +1,184 @@
+{% extends "base.html" %}
+
+{% block title %}Sign In – AyurLeaf Portal{% endblock %}
+
+{% block content %}
+<div class="auth-page-wrapper">
+    <div class="auth-card">
+        <div class="auth-header text-center">
+            <span class="auth-icon">🌿</span>
+            <h1 class="auth-title">Welcome Back</h1>
+            <p class="auth-subtitle">Sign in to your AyurLeaf account to access favorites, personal scan history, and user dashboard.</p>
+        </div>
+
+        <div id="loginAlert" class="auth-alert hidden" role="alert"></div>
+
+        <form id="loginForm" class="auth-form" method="POST" action="{{ url_for('api_login') }}" novalidate>
+            <!-- Identifier -->
+            <div class="form-group">
+                <label for="identifier">Email Address or Username <span class="req">*</span></label>
+                <div class="input-with-icon">
+                    <span class="input-icon">👤</span>
+                    <input type="text" id="identifier" name="identifier" class="form-input" placeholder="e.g. user@ayurleaf.com or botanist" autocomplete="username" required autofocus>
+                </div>
+                <span class="field-error hidden" id="identifierError"></span>
+            </div>
+
+            <!-- Password -->
+            <div class="form-group">
+                <div class="label-row">
+                    <label for="password">Password <span class="req">*</span></label>
+                </div>
+                <div class="input-with-icon">
+                    <span class="input-icon">🔒</span>
+                    <input type="password" id="password" name="password" class="form-input" placeholder="Minimum 6 characters" autocomplete="current-password" minlength="6" required>
+                    <button type="button" class="btn-toggle-pw" id="togglePwBtn" title="Show/Hide Password" aria-label="Show or hide password">👁️</button>
+                </div>
+                <span class="field-error hidden" id="passwordError"></span>
+            </div>
+
+            <!-- Remember Me & Forgot Password -->
+            <div class="form-row-check">
+                <label class="checkbox-label">
+                    <input type="checkbox" name="remember" id="rememberMe" checked>
+                    <span>Remember my session</span>
+                </label>
+                <a href="{{ url_for('forgot_password_page') }}" class="forgot-link">Forgot Password?</a>
+            </div>
+
+            <!-- Submit Button -->
+            <button type="submit" class="btn-auth-submit" id="loginSubmitBtn">
+                <span class="btn-text">Sign In to Account</span>
+                <span class="spinner hidden" id="loginSpinner"></span>
+            </button>
+        </form>
+
+        <!-- Quick Demo Credentials Box -->
+        <div class="demo-credentials-card">
+            <p class="demo-title">⚡ Quick Demo One-Click Access:</p>
+            <div class="demo-buttons-row">
+                <button type="button" class="btn-demo-chip" onclick="fillDemo('user@ayurleaf.com', 'user123')">
+                    <span>👤</span> Standard User
+                </button>
+                <button type="button" class="btn-demo-chip btn-demo-admin" onclick="fillDemo('admin@ayurleaf.com', 'admin123')">
+                    <span>👑</span> System Admin
+                </button>
+            </div>
+        </div>
+
+        <div class="auth-footer text-center">
+            <p>Don't have an account yet? <a href="{{ url_for('register_page') }}" class="auth-link">Register free here</a></p>
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script src="{{ url_for('static', filename='auth_validation.js') }}"></script>
+<script>
+    const { setFieldState, validateAuthIdentifier, validatePasswordLength, bindPasswordToggle } = window.AyurAuthValidation;
+
+    const identifierInput = document.getElementById("identifier");
+    const passwordInput = document.getElementById("password");
+    const identifierError = document.getElementById("identifierError");
+    const passwordError = document.getElementById("passwordError");
+    const togglePwBtn = document.getElementById("togglePwBtn");
+    const loginForm = document.getElementById("loginForm");
+    const loginAlert = document.getElementById("loginAlert");
+    const loginSubmitBtn = document.getElementById("loginSubmitBtn");
+    const loginSpinner = document.getElementById("loginSpinner");
+
+    bindPasswordToggle(togglePwBtn, passwordInput);
+
+    const validateIdentifier = () => validateAuthIdentifier(identifierInput, identifierError, "Please enter your email address or username.");
+    const validatePassword = () => validatePasswordLength(passwordInput, passwordError, "Please enter your password.");
+
+    identifierInput.addEventListener("blur", validateIdentifier);
+    identifierInput.addEventListener("input", () => {
+        if (identifierInput.classList.contains("is-invalid")) {
+            validateIdentifier();
+        }
+    });
+
+    passwordInput.addEventListener("blur", validatePassword);
+    passwordInput.addEventListener("input", () => {
+        if (passwordInput.classList.contains("is-invalid")) {
+            validatePassword();
+        }
+    });
+
+    function fillDemo(identifier, password) {
+        identifierInput.value = identifier;
+        passwordInput.value = password;
+        validateIdentifier();
+        validatePassword();
+        loginAlert.classList.add("hidden");
+        if (typeof showToast === "function") {
+            showToast(`Loaded ${identifier.includes('admin') ? 'Admin' : 'User'} credentials`, "info");
+        }
+    }
+
+    loginForm.addEventListener("submit", async (e) => {
+        e.preventDefault();
+        loginAlert.classList.add("hidden");
+
+        const isIdValid = validateIdentifier();
+        const isPwValid = validatePassword();
+
+        if (!isIdValid || !isPwValid) {
+            if (!isIdValid) {
+                identifierInput.focus();
+            } else {
+                passwordInput.focus();
+            }
+            return;
+        }
+
+        loginSubmitBtn.disabled = true;
+        loginSpinner.classList.remove("hidden");
+
+        const identifier = identifierInput.value.trim();
+        const password = passwordInput.value;
+        const remember = document.getElementById("rememberMe").checked;
+
+        try {
+            const res = await fetch("/api/auth/login", {
+                method: "POST",
+                headers: { "Content-Type": "application/json" },
+                body: JSON.stringify({ identifier, password, remember })
+            });
+
+            const data = await res.json();
+            loginSubmitBtn.disabled = false;
+            loginSpinner.classList.add("hidden");
+
+            if (data.success) {
+                if (typeof showToast === "function") {
+                    showToast(data.message || "Login successful!", "success");
+                }
+                setTimeout(() => {
+                    window.location.href = data.redirect_url || "/dashboard";
+                }, 500);
+            } else {
+                if (data.field_errors) {
+                    if (data.field_errors.identifier) {
+                        setFieldState(identifierInput, identifierError, data.field_errors.identifier);
+                    }
+                    if (data.field_errors.password) {
+                        setFieldState(passwordInput, passwordError, data.field_errors.password);
+                    }
+                }
+                loginAlert.textContent = data.error || "Login failed. Please check credentials.";
+                loginAlert.className = "auth-alert alert-danger";
+                loginAlert.classList.remove("hidden");
+            }
+        } catch (err) {
+            loginSubmitBtn.disabled = false;
+            loginSpinner.classList.add("hidden");
+            loginAlert.textContent = "Network error communicating with the server.";
+            loginAlert.className = "auth-alert alert-danger";
+            loginAlert.classList.remove("hidden");
+        }
+    });
+</script>
+{% endblock %}

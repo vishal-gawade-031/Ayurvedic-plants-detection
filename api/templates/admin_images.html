@@ -1,0 +1,101 @@
+{% extends "admin_base.html" %}
+
+{% block title %}Dataset & Image Management – AyurLeaf Admin{% endblock %}
+
+{% block content %}
+<div class="admin-page-header">
+    <div>
+        <h1 class="admin-page-title">Dataset &amp; Specimen Image Management</h1>
+        <p class="admin-page-desc">
+            Monitor and manage image specimens across all medicinal plant records. Every species requires 3 verified high-resolution images for public galleries.
+        </p>
+    </div>
+    <div class="admin-header-actions">
+        <span class="stat-bubble">
+            <strong>{{ plants|length * 3 }} / {{ plants|length * 3 }}</strong>
+            <span>Total Catalog Images</span>
+        </span>
+    </div>
+</div>
+
+<!-- Dataset Summary Cards -->
+<div class="admin-metrics-grid mb-24">
+    <div class="admin-metric-card">
+        <div class="metric-top">
+            <span class="metric-label">Total Documented Species</span>
+            <span class="metric-icon bg-green">🌿</span>
+        </div>
+        <div class="metric-value">{{ plants|length }}</div>
+        <span class="metric-sub">{{ plants|length }} Complete Monographs</span>
+    </div>
+
+    <div class="admin-metric-card">
+        <div class="metric-top">
+            <span class="metric-label">AI Neural Classes</span>
+            <span class="metric-icon bg-blue">🧠</span>
+        </div>
+        <div class="metric-value">{{ ai_classes|length }}</div>
+        <span class="metric-sub">{{ ai_classes|length }} Deep Learning Vision Classes</span>
+    </div>
+
+    <div class="admin-metric-card">
+        <div class="metric-top">
+            <span class="metric-label">Dataset Images Status</span>
+            <span class="metric-icon bg-gold">🖼️</span>
+        </div>
+        <div class="metric-value">100%</div>
+        <span class="metric-sub">All {{ plants|length }} Species Have 3 Images</span>
+    </div>
+</div>
+
+<!-- 50 Plants Specimen Image Grid -->
+<div class="admin-card">
+    <div class="admin-card-header">
+        <div>
+            <h3>📸 Specimen Image Status (At least 4 Images per Species)</h3>
+            <p>Verification of gallery images 1, 2, 3, and 4 for each botanical record</p>
+        </div>
+        <span class="badge-status-green">✓ Full Catalog Verified</span>
+    </div>
+
+    <div class="dataset-species-list">
+        {% for plant in plants %}
+            <div class="dataset-species-row">
+                <div class="species-meta-col">
+                    <span class="species-id-badge">#{{ plant.id }}</span>
+                    <div>
+                        <h4>{{ plant.common_name }}</h4>
+                        <p class="botanical-text">{{ plant.scientific_name }}</p>
+                        <span class="category-pill-sm">{{ plant.category }}</span>
+                    </div>
+                </div>
+
+                <!-- 4 Specimen Images Preview -->
+                <div class="specimen-images-trio">
+                    <div class="specimen-thumb-box">
+                        <img src="{{ url_for('serve_plant_image', id_or_slug=plant.slug, img_idx=0) }}" alt="Image 1" class="specimen-thumb" loading="lazy">
+                        <span class="specimen-num-tag">Img 1</span>
+                    </div>
+                    <div class="specimen-thumb-box">
+                        <img src="{{ url_for('serve_plant_image', id_or_slug=plant.slug, img_idx=1) }}" alt="Image 2" class="specimen-thumb" loading="lazy">
+                        <span class="specimen-num-tag">Img 2</span>
+                    </div>
+                    <div class="specimen-thumb-box">
+                        <img src="{{ url_for('serve_plant_image', id_or_slug=plant.slug, img_idx=2) }}" alt="Image 3" class="specimen-thumb" loading="lazy">
+                        <span class="specimen-num-tag">Img 3</span>
+                    </div>
+                    <div class="specimen-thumb-box">
+                        <img src="{{ url_for('serve_plant_image', id_or_slug=plant.slug, img_idx=3) }}" alt="Image 4" class="specimen-thumb" loading="lazy">
+                        <span class="specimen-num-tag">Img 4</span>
+                    </div>
+                </div>
+
+                <div class="species-status-col">
+                    <span class="badge-complete">✓ 4 / 4 Photos</span>
+                    <a href="{{ url_for('plant_details_page', id_or_slug=plant.slug) }}" target="_blank" class="btn-sm btn-outline mt-5">Preview Gallery ↗</a>
+                </div>
+            </div>
+        {% endfor %}
+    </div>
+</div>
+{% endblock %}

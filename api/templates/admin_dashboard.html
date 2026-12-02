@@ -1,0 +1,230 @@
+{% extends "admin_base.html" %}
+
+{% block title %}Admin Dashboard – AyurLeaf Executive Center{% endblock %}
+
+{% block content %}
+<div class="admin-page-header">
+    <div>
+        <h1 class="admin-page-title">Executive Analytics &amp; Control Dashboard</h1>
+        <p class="admin-page-desc">Real-time platform telemetry, model throughput, user engagement, and knowledge base status.</p>
+    </div>
+    <div class="admin-header-actions">
+        <a href="{{ url_for('admin_plants_page') }}" class="btn-primary"><span>➕</span> Add New Plant</a>
+    </div>
+</div>
+
+<!-- 5 Primary Metric Counters (Section 24) -->
+<div class="admin-metrics-grid">
+    <div class="admin-metric-card">
+        <div class="metric-top">
+            <span class="metric-label">Total Users</span>
+            <span class="metric-icon bg-blue">👥</span>
+        </div>
+        <div class="metric-value">{{ analytics.total_users }}</div>
+        <span class="metric-sub">Registered Botanists &amp; Staff</span>
+    </div>
+
+    <div class="admin-metric-card">
+        <div class="metric-top">
+            <span class="metric-label">Curated Plants</span>
+            <span class="metric-icon bg-green">🌿</span>
+        </div>
+        <div class="metric-value">{{ analytics.total_plants }}</div>
+        <span class="metric-sub">{{ analytics.total_plants }} Documented Species</span>
+    </div>
+
+    <div class="admin-metric-card">
+        <div class="metric-top">
+            <span class="metric-label">Identifications</span>
+            <span class="metric-icon bg-purple">🔬</span>
+        </div>
+        <div class="metric-value">{{ analytics.total_identifications }}</div>
+        <span class="metric-sub">Inference Executions</span>
+    </div>
+
+    <div class="admin-metric-card">
+        <div class="metric-top">
+            <span class="metric-label">Total Favorites</span>
+            <span class="metric-icon bg-gold">❤️</span>
+        </div>
+        <div class="metric-value">{{ analytics.total_favorites }}</div>
+        <span class="metric-sub">Bookmarked Monographs</span>
+    </div>
+
+    <div class="admin-metric-card">
+        <div class="metric-top">
+            <span class="metric-label">User Feedback</span>
+            <span class="metric-icon bg-amber">💬</span>
+        </div>
+        <div class="metric-value">{{ analytics.total_feedback }}</div>
+        <span class="metric-sub">{{ analytics.feedback_ratio.helpful }} Helpful / {{ analytics.feedback_ratio.unhelpful }} Unhelpful</span>
+    </div>
+</div>
+
+<!-- Analytics Charts & Leaderboard Row -->
+<div class="admin-charts-grid">
+    <!-- Chart Card 1: Most Identified Species Leaderboard -->
+    <div class="admin-card">
+        <div class="admin-card-header">
+            <div>
+                <h3>🏆 Most Identified Plant Species</h3>
+                <p>Top classified flora across user sessions</p>
+            </div>
+            <a href="{{ url_for('admin_analytics_page') }}" class="btn-link-action">Detailed Analytics →</a>
+        </div>
+        <div class="leaderboard-bars-list">
+            {% for item in analytics.top_plants %}
+                <div class="leaderboard-item">
+                    <div class="leaderboard-info">
+                        <span class="leaderboard-rank">#{{ loop.index }}</span>
+                        <strong class="leaderboard-name">{{ item.plant_name }}</strong>
+                        <span class="leaderboard-count">{{ item.scan_count }} scans</span>
+                    </div>
+                    <div class="leaderboard-track">
+                        <div class="leaderboard-fill" style="width: {{ (item.scan_count / (analytics.total_identifications or 1) * 100)|int + 15 }}%;"></div>
+                    </div>
+                </div>
+            {% else %}
+                <p class="text-muted">No identification scans logged yet.</p>
+            {% endfor %}
+        </div>
+    </div>
+
+    <!-- Chart Card 2: Confidence Distribution & Accuracy -->
+    <div class="admin-card">
+        <div class="admin-card-header">
+            <div>
+                <h3>🎯 Model Confidence Distribution</h3>
+                <p>Safety gating breakdown (Average: {{ analytics.average_confidence }}%)</p>
+            </div>
+            <span class="badge-status-green">Optimal Threshold: 40%</span>
+        </div>
+
+        <div class="confidence-stats-box">
+            <div class="conf-tier-row">
+                <div class="tier-label-group">
+                    <span class="tier-dot bg-green"></span>
+                    <strong>High Confidence (&ge; 85%)</strong>
+                </div>
+                <span class="tier-count">{{ analytics.confidence_distribution.high }} scans</span>
+            </div>
+            <div class="conf-bar-track">
+                <div class="conf-bar-fill bg-green" style="width: 75%;"></div>
+            </div>
+
+            <div class="conf-tier-row">
+                <div class="tier-label-group">
+                    <span class="tier-dot bg-amber"></span>
+                    <strong>Moderate Confidence (60% - 84%)</strong>
+                </div>
+                <span class="tier-count">{{ analytics.confidence_distribution.medium }} scans</span>
+            </div>
+            <div class="conf-bar-track">
+                <div class="conf-bar-fill bg-amber" style="width: 20%;"></div>
+            </div>
+
+            <div class="conf-tier-row">
+                <div class="tier-label-group">
+                    <span class="tier-dot bg-red"></span>
+                    <strong>Low / Out-of-Distribution (&lt; 60%)</strong>
+                </div>
+                <span class="tier-count">{{ analytics.confidence_distribution.low }} scans</span>
+            </div>
+            <div class="conf-bar-track">
+                <div class="conf-bar-fill bg-red" style="width: 5%;"></div>
+            </div>
+        </div>
+
+        <div class="feedback-satisfaction-summary">
+            <h4>User Prediction Satisfaction:</h4>
+            <div class="satisfaction-pill-row">
+                <span class="sat-pill sat-good">👍 {{ analytics.feedback_ratio.helpful }} Helpful Submissions</span>
+                <span class="sat-pill sat-bad">👎 {{ analytics.feedback_ratio.unhelpful }} Reported Issues</span>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Two-Column Recent Activity Tables -->
+<div class="admin-tables-split-grid">
+    <!-- Left: Recent Identifications Monitoring -->
+    <div class="admin-card">
+        <div class="admin-card-header">
+            <div>
+                <h3>🔬 Recent Identification Monitoring</h3>
+                <p>Latest live predictions across the platform</p>
+            </div>
+            <a href="{{ url_for('admin_identifications_page') }}" class="btn-link-action">View All Logs →</a>
+        </div>
+        <div class="table-responsive">
+            <table class="data-table-sm">
+                <thead>
+                    <tr>
+                        <th>User</th>
+                        <th>Predicted Plant</th>
+                        <th>Confidence</th>
+                        <th>Date &amp; Time</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for iden in recent_identifications %}
+                        <tr>
+                            <td>
+                                <strong>{{ iden.username or 'Guest Visitor' }}</strong>
+                            </td>
+                            <td>{{ iden.common_name or iden.predicted_class }}</td>
+                            <td>
+                                <span class="conf-badge-pill {% if iden.confidence_percent >= 80 %}conf-high{% elif iden.confidence_percent >= 50 %}conf-med{% else %}conf-low{% endif %}">
+                                    {{ "%.1f"|format(iden.confidence_percent) }}%
+                                </span>
+                            </td>
+                            <td class="text-muted">{{ iden.created_at[:16] }}</td>
+                        </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+    </div>
+
+    <!-- Right: User Feedback Review -->
+    <div class="admin-card">
+        <div class="admin-card-header">
+            <div>
+                <h3>💬 Recent User Feedback</h3>
+                <p>Quality reports and identification reviews</p>
+            </div>
+            <a href="{{ url_for('admin_feedback_page') }}" class="btn-link-action">Manage Feedback →</a>
+        </div>
+        <div class="table-responsive">
+            <table class="data-table-sm">
+                <thead>
+                    <tr>
+                        <th>User</th>
+                        <th>Plant</th>
+                        <th>Rating</th>
+                        <th>Status</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for fb in recent_feedback %}
+                        <tr>
+                            <td>{{ fb.username or 'Anonymous' }}</td>
+                            <td>{{ fb.common_name or 'Specimen' }}</td>
+                            <td>
+                                {% if fb.is_helpful %}
+                                    <span class="badge-helpful">👍 Helpful</span>
+                                {% else %}
+                                    <span class="badge-unhelpful">👎 {{ fb.reason or 'Issue' }}</span>
+                                {% endif %}
+                            </td>
+                            <td>
+                                <span class="status-pill-{{ fb.status }}">{{ fb.status|upper }}</span>
+                            </td>
+                        </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+    </div>
+</div>
+{% endblock %}

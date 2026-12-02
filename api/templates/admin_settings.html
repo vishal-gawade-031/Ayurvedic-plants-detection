@@ -1,0 +1,98 @@
+{% extends "admin_base.html" %}
+
+{% block title %}System Settings – AyurLeaf Admin{% endblock %}
+
+{% block content %}
+<div class="admin-page-header">
+    <div>
+        <h1 class="admin-page-title">Application &amp; Security Settings</h1>
+        <p class="admin-page-desc">Safely configure platform parameters, upload limits, confidence gating, and maintenance mode.</p>
+    </div>
+</div>
+
+<div class="admin-card max-w-700">
+    <div class="card-icon-header mb-20">
+        <span class="card-icon">⚙️</span>
+        <div>
+            <h3>Platform Configuration Parameters</h3>
+            <p>These settings govern file uploads, model threshold display, and platform behavior.</p>
+        </div>
+    </div>
+
+    <form id="settingsForm" class="auth-form">
+        <!-- Application Name -->
+        <div class="form-group">
+            <label for="setAppName">Application Display Title</label>
+            <input type="text" id="setAppName" name="app_name" class="form-input" value="{{ settings.get('app_name', 'AyurLeaf Medicinal Plant Identification System') }}" required>
+            <span class="helper-text">Appears in page headers and meta tags.</span>
+        </div>
+
+        <!-- Confidence Threshold -->
+        <div class="form-group">
+            <label for="setThreshold">Minimum Confidence Gating Threshold (%)</label>
+            <input type="number" id="setThreshold" name="confidence_threshold" class="form-input" min="30" max="95" value="{{ settings.get('confidence_threshold', '40') }}" required>
+            <span class="helper-text">Predictions below this percentage display safety alerts instead of false certainty.</span>
+        </div>
+
+        <!-- Max Upload Size -->
+        <div class="form-group">
+            <label for="setMaxSize">Maximum Image Upload Size (Megabytes)</label>
+            <input type="number" id="setMaxSize" name="max_upload_size_mb" class="form-input" min="1" max="50" value="{{ settings.get('max_upload_size_mb', '10') }}" required>
+            <span class="helper-text">Uploaded images exceeding this size are rejected to safeguard memory.</span>
+        </div>
+
+        <!-- Maintenance Mode Toggle -->
+        <div class="form-group">
+            <label for="setMaintenance">System Maintenance Mode</label>
+            <select id="setMaintenance" name="maintenance_mode" class="form-input">
+                <option value="false" {% if settings.get('maintenance_mode') == 'false' %}selected{% endif %}>Disabled (Normal Operation)</option>
+                <option value="true" {% if settings.get('maintenance_mode') == 'true' %}selected{% endif %}>Enabled (Read-Only Maintenance)</option>
+            </select>
+            <span class="helper-text">When enabled, limits operations for database updates.</span>
+        </div>
+
+        <!-- Allow Guest Scans -->
+        <div class="form-group">
+            <label for="setGuest">Allow Unauthenticated Guest Scans</label>
+            <select id="setGuest" name="allow_guest_scans" class="form-input">
+                <option value="true" {% if settings.get('allow_guest_scans') == 'true' %}selected{% endif %}>Enabled (Public Can Test Model)</option>
+                <option value="false" {% if settings.get('allow_guest_scans') == 'false' %}selected{% endif %}>Disabled (Require User Login)</option>
+            </select>
+            <span class="helper-text">Permits visitors to identify plant leaves without logging in.</span>
+        </div>
+
+        <button type="submit" class="btn-primary" id="saveSettingsBtn">Save Configuration Settings</button>
+    </form>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script>
+    document.getElementById("settingsForm").addEventListener("submit", async (e) => {
+        e.preventDefault();
+        const payload = {
+            app_name: document.getElementById("setAppName").value.trim(),
+            confidence_threshold: document.getElementById("setThreshold").value,
+            max_upload_size_mb: document.getElementById("setMaxSize").value,
+            maintenance_mode: document.getElementById("setMaintenance").value,
+            allow_guest_scans: document.getElementById("setGuest").value
+        };
+
+        try {
+            const res = await fetch("/api/admin/settings", {
+                method: "POST",
+                headers: { "Content-Type": "application/json" },
+                body: JSON.stringify(payload)
+            });
+            const data = await res.json();
+            if (data.success) {
+                showToast(data.message || "Settings updated successfully!", "success");
+            } else {
+                showToast(data.error || "Failed to update settings", "error");
+            }
+        } catch (err) {
+            showToast("Network error updating settings", "error");
+        }
+    });
+</script>
+{% endblock %}

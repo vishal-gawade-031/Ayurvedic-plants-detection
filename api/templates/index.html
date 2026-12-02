@@ -1,0 +1,220 @@
+{% extends "base.html" %}
+
+{% block title %}AYURLEAF – Discover & Identify Medicinal Plants{% endblock %}
+
+{% block content %}
+<!-- Hero Section -->
+<section class="hero-section">
+    <div class="container hero-container">
+        <div class="hero-content">
+            <div class="hero-badge">
+                <span class="badge-dot"></span>
+                <span>AI Computer Vision + Curated Ayurvedic Knowledge</span>
+            </div>
+            <h1 class="hero-title">
+                Discover the World of <br>
+                <span class="text-gradient">Medicinal Plants</span>
+            </h1>
+            <p class="hero-description">
+                Upload or capture any leaf photograph to instantly classify plant species using our deep learning model, and retrieve verified botanical profiles, traditional preparations, and precautions directly from classical Ayurvedic pharmacopoeia.
+            </p>
+            <div class="hero-cta-group">
+                <a href="{{ url_for('identify_page') }}" class="btn-hero-primary">
+                    <span class="btn-icon">🍃</span> Identify a Plant
+                </a>
+                <a href="{{ url_for('plants_page') }}" class="btn-hero-secondary">
+                    <span class="btn-icon">🌿</span> Explore Plants
+                </a>
+            </div>
+            <div class="hero-stats-row">
+                <div class="hero-stat-item">
+                    <span class="hero-stat-number">{{ stats.total_plants or 32 }}</span>
+                    <span class="hero-stat-label">Documented Plants</span>
+                </div>
+                <div class="hero-stat-sep">/</div>
+                <div class="hero-stat-item">
+                    <span class="hero-stat-number">49</span>
+                    <span class="hero-stat-label">AI Trained Species</span>
+                </div>
+                <div class="hero-stat-sep">/</div>
+                <div class="hero-stat-item">
+                    <span class="hero-stat-number">&lt;25ms</span>
+                    <span class="hero-stat-label">Inference Speed</span>
+                </div>
+                <div class="hero-stat-sep">/</div>
+                <div class="hero-stat-item">
+                    <span class="hero-stat-number">100%</span>
+                    <span class="hero-stat-label">Classical Sources</span>
+                </div>
+            </div>
+        </div>
+
+        <div class="hero-visual">
+            <div class="hero-card-stack">
+                <div class="hero-main-card">
+                    <div class="hero-card-header">
+                        <span class="leaf-badge">✓ Verified Sample</span>
+                        <span class="conf-badge">96.2% Confidence</span>
+                    </div>
+                    <img src="{{ url_for('get_sample_image', class_name='Tulshi', img_num=0) }}" alt="Tulsi Specimen" class="hero-card-img">
+                    <div class="hero-card-body">
+                        <h3>Tulsi (Holy Basil)</h3>
+                        <p class="hero-botanical-name">Ocimum tenuiflorum</p>
+                        <div class="hero-tag-pills">
+                            <span class="pill-category">Herb</span>
+                            <span class="pill-part">Leaves &amp; Seeds</span>
+                            <span class="pill-action">Rasayana (Rejuvenator)</span>
+                        </div>
+                    </div>
+                </div>
+                <div class="hero-floating-badge badge-top-right">
+                    <span>⚡ Instant Neural Classification</span>
+                </div>
+                <div class="hero-floating-badge badge-bottom-left">
+                    <span>📜 Charaka Samhita Curated</span>
+                </div>
+            </div>
+        </div>
+    </div>
+</section>
+
+<!-- How It Works Section -->
+<section class="section how-it-works-section">
+    <div class="container">
+        <div class="section-header text-center">
+            <span class="section-tag">System Workflow</span>
+            <h2 class="section-title">How AyurLeaf Operates</h2>
+            <p class="section-desc">
+                Clear separation between artificial intelligence and authentic botanical knowledge. The AI ONLY classifies the leaf; authentic database records provide medicinal facts.
+            </p>
+        </div>
+
+        <div class="workflow-steps-grid">
+            <div class="workflow-step-card">
+                <div class="step-badge">01</div>
+                <div class="step-icon">📸</div>
+                <h3>Upload Leaf Photo</h3>
+                <p>Drag and drop or capture a clear photo of an Ayurvedic medicinal leaf. Supports PNG, JPG, JPEG, and WEBP formats.</p>
+            </div>
+            <div class="workflow-step-card">
+                <div class="step-badge">02</div>
+                <div class="step-icon">🧠</div>
+                <h3>AI Identifies Plant</h3>
+                <p>Our PyTorch neural network analyzes leaf venation, shape, and features within milliseconds with rigorous confidence gating.</p>
+            </div>
+            <div class="workflow-step-card">
+                <div class="step-badge">03</div>
+                <div class="step-icon">📖</div>
+                <h3>Retrieve Curated Profile</h3>
+                <p>The system queries verified relational database records derived from the Ayurvedic Pharmacopoeia of India. Zero hallucinations.</p>
+            </div>
+            <div class="workflow-step-card">
+                <div class="step-badge">04</div>
+                <div class="step-icon">❤️</div>
+                <h3>Save, Learn &amp; Compare</h3>
+                <p>Bookmark plants into your favorites, view past scan history, compare properties with other flora, and provide feedback.</p>
+            </div>
+        </div>
+    </div>
+</section>
+
+<!-- Featured Plants Section -->
+<section class="section featured-plants-section">
+    <div class="container">
+        <div class="section-header-row">
+            <div>
+                <span class="section-tag">Botanical Heritage</span>
+                <h2 class="section-title">Featured Medicinal Plants</h2>
+                <p class="section-desc">Explore prominent species documented in ancient Sanskrit texts and supported by our system.</p>
+            </div>
+            <a href="{{ url_for('plants_page') }}" class="btn-view-all">View All Plants →</a>
+        </div>
+
+        <div class="plants-cards-grid">
+            {% for plant in featured_plants %}
+                <div class="plant-card">
+                    <div class="plant-card-media">
+                        <img src="{{ url_for('serve_plant_image', id_or_slug=plant.slug, img_idx=0) }}" alt="{{ plant.common_name }}" class="plant-card-img" loading="lazy">
+                        <span class="plant-card-category-tag">{{ plant.category }}</span>
+                        {% if current_user %}
+                            <button type="button" class="btn-card-fav" onclick="togglePlantFavorite({{ plant.id }}, this)" title="Add to Favorites">
+                                ❤️
+                            </button>
+                        {% endif %}
+                    </div>
+                    <div class="plant-card-content">
+                        <h3 class="plant-card-name">{{ plant.common_name }}</h3>
+                        <p class="plant-card-botanical">{{ plant.scientific_name }}</p>
+                        <p class="plant-card-local">{{ plant.local_name }}</p>
+                        <p class="plant-card-excerpt">{{ plant.description[:115] }}...</p>
+                        <div class="plant-card-footer">
+                            <span class="parts-pill">🌿 {{ plant.medicinal_parts.split(',')[0] }}</span>
+                            <a href="{{ url_for('plant_details_page', id_or_slug=plant.slug) }}" class="btn-card-details">Details →</a>
+                        </div>
+                    </div>
+                </div>
+            {% endfor %}
+        </div>
+    </div>
+</section>
+
+<!-- Botanical Categories Section -->
+<section class="section categories-section">
+    <div class="container">
+        <div class="section-header text-center">
+            <span class="section-tag">Taxonomy &amp; Habit</span>
+            <h2 class="section-title">Explore by Botanical Category</h2>
+            <p class="section-desc">Filter plants based on growth forms and therapeutic classifications.</p>
+        </div>
+
+        <div class="category-pills-grid">
+            <a href="{{ url_for('plants_page', category='Herbs') }}" class="category-card">
+                <span class="cat-icon">🌱</span>
+                <h4>Herbs</h4>
+                <p>Non-woody herbaceous annuals and perennials including Tulsi, Brahmi, Mint, and Aloe Vera.</p>
+            </a>
+            <a href="{{ url_for('plants_page', category='Trees') }}" class="category-card">
+                <span class="cat-icon">🌳</span>
+                <h4>Trees</h4>
+                <p>Majestic woody perennials with potent medicinal bark and fruits like Neem, Amla, and Arjuna.</p>
+            </a>
+            <a href="{{ url_for('plants_page', category='Spices') }}" class="category-card">
+                <span class="cat-icon">🌶️</span>
+                <h4>Spices</h4>
+                <p>Aromatic culinary and therapeutic rhizomes and buds like Turmeric, Ginger, Clove, and Cardamom.</p>
+            </a>
+            <a href="{{ url_for('plants_page', category='Shrubs') }}" class="category-card">
+                <span class="cat-icon">🪴</span>
+                <h4>Shrubs</h4>
+                <p>Medium-sized woody plants like Ashwagandha, Bala, and Licorice.</p>
+            </a>
+            <a href="{{ url_for('plants_page', category='Climbers') }}" class="category-card">
+                <span class="cat-icon">🌿</span>
+                <h4>Climbers</h4>
+                <p>Trailing and twinning medicinal vines like Giloy (Guduchi) and Shatavari.</p>
+            </a>
+            <a href="{{ url_for('plants_page', category='Flowers') }}" class="category-card">
+                <span class="cat-icon">🌺</span>
+                <h4>Flowers</h4>
+                <p>Medicinally potent blossoms like Hibiscus (Japa) and Nagkesar used for hair and cooling remedies.</p>
+            </a>
+        </div>
+    </div>
+</section>
+
+<!-- Call to Action Banner -->
+<section class="section cta-section">
+    <div class="container cta-container">
+        <div class="cta-card">
+            <div class="cta-text">
+                <h2>Have a Leaf Specimen to Identify?</h2>
+                <p>Test the deep learning computer vision model with leaf photos from your garden, device storage, or direct clipboard pastes.</p>
+            </div>
+            <div class="cta-actions">
+                <a href="{{ url_for('identify_page') }}" class="btn-cta-primary">Launch Identification Studio 🚀</a>
+                <a href="{{ url_for('compare_page') }}" class="btn-cta-secondary">Compare Two Species ⚖️</a>
+            </div>
+        </div>
+    </div>
+</section>
+{% endblock %}

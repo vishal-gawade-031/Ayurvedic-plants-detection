@@ -1,0 +1,200 @@
+{% extends "base.html" %}
+
+{% block title %}{{ plant.common_name }} ({{ plant.scientific_name }}) – Ayurvedic Monograph{% endblock %}
+
+{% block content %}
+<div class="container plant-details-container">
+    <!-- Breadcrumb -->
+    <nav class="breadcrumb-bar" aria-label="Breadcrumb">
+        <a href="{{ url_for('home') }}">Home</a>
+        <span class="sep">/</span>
+        <a href="{{ url_for('plants_page') }}">Plants</a>
+        <span class="sep">/</span>
+        <a href="{{ url_for('plants_page', category=plant.category) }}">{{ plant.category }}</a>
+        <span class="sep">/</span>
+        <span class="current">{{ plant.common_name }}</span>
+    </nav>
+
+    <!-- Top Hero Card: Gallery & Summary Header -->
+    <div class="plant-header-grid">
+        <!-- Left: 3-Image Interactive Gallery -->
+        <div class="plant-gallery-card">
+            <div class="gallery-main-viewport">
+                <img id="mainGalleryImg" 
+                     src="{{ url_for('serve_plant_image', id_or_slug=plant.slug, img_idx=0) }}" 
+                     alt="{{ plant.common_name }}" 
+                     class="gallery-main-img">
+                <span class="gallery-view-label" id="galleryViewLabel">Specimen Image 1</span>
+            </div>
+            <div class="gallery-thumbnails-row">
+                <button type="button" class="thumb-btn active" onclick="switchGalleryImg('{{ url_for('serve_plant_image', id_or_slug=plant.slug, img_idx=0) }}', 'Specimen Image 1: Leaf & Foliage', this)">
+                    <img src="{{ url_for('serve_plant_image', id_or_slug=plant.slug, img_idx=0) }}" alt="View 1">
+                </button>
+                <button type="button" class="thumb-btn" onclick="switchGalleryImg('{{ url_for('serve_plant_image', id_or_slug=plant.slug, img_idx=1) }}', 'Specimen Image 2: Floral / Blossom', this)">
+                    <img src="{{ url_for('serve_plant_image', id_or_slug=plant.slug, img_idx=1) }}" alt="View 2">
+                </button>
+                <button type="button" class="thumb-btn" onclick="switchGalleryImg('{{ url_for('serve_plant_image', id_or_slug=plant.slug, img_idx=2) }}', 'Specimen Image 3: Habit & Stem', this)">
+                    <img src="{{ url_for('serve_plant_image', id_or_slug=plant.slug, img_idx=2) }}" alt="View 3">
+                </button>
+                <button type="button" class="thumb-btn" onclick="switchGalleryImg('{{ url_for('serve_plant_image', id_or_slug=plant.slug, img_idx=3) }}', 'Specimen Image 4: Medicinal Part / Specimen', this)">
+                    <img src="{{ url_for('serve_plant_image', id_or_slug=plant.slug, img_idx=3) }}" alt="View 4">
+                </button>
+            </div>
+        </div>
+
+        <!-- Right: Primary Metadata, Header & Actions -->
+        <div class="plant-summary-card">
+            <div class="summary-top-row">
+                <span class="category-badge-lg">{{ plant.category }}</span>
+                {% if plant.ai_class_name %}
+                    <span class="ai-badge-lg" title="Classified by the deep learning vision model">🧠 AI Vision Supported</span>
+                {% endif %}
+            </div>
+
+            <h1 class="plant-details-title">{{ plant.common_name }}</h1>
+            <p class="plant-details-botanical">{{ plant.scientific_name }}</p>
+            <p class="plant-details-local">{{ plant.local_name }}</p>
+
+            <div class="plant-quick-specs">
+                <div class="spec-cell">
+                    <span class="spec-label">Habit / Category:</span>
+                    <strong class="spec-val">{{ plant.category }}</strong>
+                </div>
+                <div class="spec-cell">
+                    <span class="spec-label">Medicinal Parts:</span>
+                    <strong class="spec-val">{{ plant.medicinal_parts }}</strong>
+                </div>
+                <div class="spec-cell">
+                    <span class="spec-label">Classical Reference:</span>
+                    <strong class="spec-val">{{ plant.reference_sources.split(';')[0] if plant.reference_sources else 'Ayurvedic Pharmacopoeia' }}</strong>
+                </div>
+            </div>
+
+            <div class="plant-action-buttons">
+                {% if current_user %}
+                    <button type="button" 
+                            class="btn-action-fav {% if is_favorite %}active{% endif %}" 
+                            onclick="togglePlantFavorite({{ plant.id }}, this)">
+                        <span class="fav-heart">❤️</span>
+                        <span class="fav-text">{% if is_favorite %}Saved in Favorites{% else %}Add to Favorites{% endif %}</span>
+                    </button>
+                {% else %}
+                    <a href="{{ url_for('login_page', next=request.path) }}" class="btn-action-fav">
+                        <span class="fav-heart">🤍</span>
+                        <span class="fav-text">Sign in to Save</span>
+                    </a>
+                {% endif %}
+                <a href="{{ url_for('compare_page', p1=plant.id) }}" class="btn-action-compare">
+                    <span>⚖️</span> Compare with another Plant
+                </a>
+                <a href="{{ url_for('identify_page') }}" class="btn-action-identify">
+                    <span>📷</span> Scan a Leaf
+                </a>
+            </div>
+        </div>
+    </div>
+
+    <!-- Detailed Ayurvedic Monograph Body -->
+    <div class="monograph-sections-grid">
+        <!-- Overview & Description -->
+        <div class="monograph-card">
+            <div class="card-icon-header">
+                <span class="card-icon">🌿</span>
+                <h3>Botanical Description &amp; Morphology</h3>
+            </div>
+            <p class="card-body-text">{{ plant.description }}</p>
+        </div>
+
+        <!-- Traditionally Documented Uses -->
+        <div class="monograph-card">
+            <div class="card-icon-header">
+                <span class="card-icon">📜</span>
+                <h3>Traditionally Documented Uses &amp; Indications</h3>
+            </div>
+            <p class="card-body-text">{{ plant.traditional_uses }}</p>
+        </div>
+
+        <!-- Traditional Preparations -->
+        <div class="monograph-card">
+            <div class="card-icon-header">
+                <span class="card-icon">🧪</span>
+                <h3>Classical Preparations &amp; Formulations</h3>
+            </div>
+            <p class="card-body-text">{{ plant.traditional_preparation or 'Decoction (Kashayam), fine powder (Churna), and classical herbal preparations as referenced in literature.' }}</p>
+        </div>
+
+        <!-- Precautions & Contraindications -->
+        <div class="monograph-card caution-monograph-card">
+            <div class="card-icon-header">
+                <span class="card-icon">⚠️</span>
+                <h3>Precautions &amp; Contraindications</h3>
+            </div>
+            <p class="card-body-text">{{ plant.precautions or 'Consult an authorized Ayurvedic practitioner or physician before medicinal consumption.' }}</p>
+        </div>
+
+        <!-- How Humans Can Use It -->
+        <div class="monograph-card full-width-card how-to-use-card">
+            <div class="card-icon-header">
+                <span class="card-icon">💡</span>
+                <h3>How Humans Can Use This Plant</h3>
+            </div>
+            <p class="card-body-text">{{ plant.how_humans_can_use or 'Can be consumed as a fresh leaf infusion (herbal tea), applied topically as a soothing poultice or paste, or taken as dietary churna under Ayurvedic guidance.' }}</p>
+        </div>
+
+        <!-- Classical References -->
+        <div class="monograph-card full-width-card">
+            <div class="card-icon-header">
+                <span class="card-icon">📚</span>
+                <h3>Classical Literature &amp; Pharmacopoeial References</h3>
+            </div>
+            <p class="card-body-text references-text">{{ plant.reference_sources or 'Ayurvedic Pharmacopoeia of India (API); Charaka Samhita; Sushruta Samhita; Bhavaprakasha Nighantu.' }}</p>
+        </div>
+    </div>
+
+    <!-- Related Plants Carousel / Grid -->
+    {% if related_plants %}
+        <section class="related-plants-section">
+            <div class="section-header-row">
+                <div>
+                    <span class="section-tag">Similar Flora</span>
+                    <h2 class="section-title">Related {{ plant.category }} Species</h2>
+                </div>
+                <a href="{{ url_for('plants_page', category=plant.category) }}" class="btn-view-all">View All {{ plant.category }} →</a>
+            </div>
+
+            <div class="plants-cards-grid">
+                {% for rel in related_plants %}
+                    <div class="plant-card">
+                        <div class="plant-card-media">
+                            <img src="{{ url_for('serve_plant_image', id_or_slug=rel.slug, img_idx=0) }}" alt="{{ rel.common_name }}" class="plant-card-img" loading="lazy">
+                            <span class="plant-card-category-tag">{{ rel.category }}</span>
+                        </div>
+                        <div class="plant-card-content">
+                            <h3 class="plant-card-name">{{ rel.common_name }}</h3>
+                            <p class="plant-card-botanical">{{ rel.scientific_name }}</p>
+                            <p class="plant-card-local">{{ rel.local_name }}</p>
+                            <div class="plant-card-footer">
+                                <span class="parts-pill">🌿 {{ rel.medicinal_parts.split(',')[0] }}</span>
+                                <a href="{{ url_for('plant_details_page', id_or_slug=rel.slug) }}" class="btn-card-details">Details →</a>
+                            </div>
+                        </div>
+                    </div>
+                {% endfor %}
+            </div>
+        </section>
+    {% endif %}
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script>
+    function switchGalleryImg(src, label, btn) {
+        const mainImg = document.getElementById("mainGalleryImg");
+        const viewLabel = document.getElementById("galleryViewLabel");
+        if (mainImg) mainImg.src = src;
+        if (viewLabel) viewLabel.textContent = label;
+        document.querySelectorAll(".thumb-btn").forEach(b => b.classList.remove("active"));
+        if (btn) btn.classList.add("active");
+    }
+</script>
+{% endblock %}

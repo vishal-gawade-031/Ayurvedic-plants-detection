@@ -1,0 +1,221 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>{% block title %}AyurLeaf – AI Medicinal Plant Identification & Information System{% endblock %}</title>
+    <meta name="description" content="AI-assisted computer vision and verified Ayurvedic knowledge retrieval system for curated medicinal plant species.">
+    
+    <!-- Modern Typography -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@300;400;500;600;700;800&family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
+    
+    <!-- Application Stylesheet -->
+    <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+    {% block head %}{% endblock %}
+</head>
+<body>
+    <div class="site-wrapper">
+        <!-- Modern Global Navigation Bar -->
+        <header class="main-nav-bar">
+            <div class="nav-container">
+                <a href="{{ url_for('home') }}" class="nav-brand">
+                    <span class="nav-brand-logo">🌿</span>
+                    <div class="nav-brand-text">
+                        <span class="nav-brand-title">AYURLEAF</span>
+                        <span class="nav-brand-tag">Medicinal Flora System</span>
+                    </div>
+                </a>
+
+                <!-- Desktop Navigation Links -->
+                <nav class="nav-links desktop-only">
+                    <a href="{{ url_for('home') }}" class="nav-link {% if request.path == '/' %}active{% endif %}">Home</a>
+                    <a href="{{ url_for('plants_page') }}" class="nav-link {% if request.path == '/plants' %}active{% endif %}">Browse Plants</a>
+                    <a href="{{ url_for('identify_page') }}" class="nav-link highlight-link {% if request.path == '/identify' %}active{% endif %}">
+                        <span>🍃</span> AI Identify
+                    </a>
+                    <a href="{{ url_for('compare_page') }}" class="nav-link {% if request.path == '/compare' %}active{% endif %}">Compare</a>
+                    <a href="{{ url_for('learn_page') }}" class="nav-link {% if request.path == '/learn' %}active{% endif %}">Learn</a>
+                </nav>
+
+                <!-- Auth Actions & User Menu -->
+                <div class="nav-actions desktop-only">
+                    {% if current_user %}
+                        {% if current_user.role == 'admin' %}
+                            <a href="{{ url_for('admin_dashboard_page') }}" class="btn-admin-pill" title="Open Admin Panel">
+                                <span>⚙️</span> Admin Panel
+                            </a>
+                        {% endif %}
+                        <div class="user-menu-wrapper" id="userMenuWrapper">
+                            <button type="button" class="user-profile-btn" id="userMenuToggle" aria-label="Toggle user menu">
+                                <span class="user-avatar">{{ current_user.full_name[:1]|upper }}</span>
+                                <span class="user-name">{{ current_user.username }}</span>
+                                <span class="arrow-down">▾</span>
+                            </button>
+                            <div class="user-dropdown-menu hidden" id="userDropdown">
+                                <div class="dropdown-header">
+                                    <strong>{{ current_user.full_name }}</strong>
+                                    <span>{{ current_user.email }}</span>
+                                    <span class="role-badge role-{{ current_user.role }}">{{ current_user.role|upper }}</span>
+                                </div>
+                                <div class="dropdown-divider"></div>
+                                <a href="{{ url_for('dashboard_page') }}" class="dropdown-item">📊 My Dashboard</a>
+                                <a href="{{ url_for('favorites_page') }}" class="dropdown-item">❤️ My Favorites</a>
+                                <a href="{{ url_for('history_page') }}" class="dropdown-item">🕒 Scan History</a>
+                                <a href="{{ url_for('profile_page') }}" class="dropdown-item">👤 Account Profile</a>
+                                {% if current_user.role == 'admin' %}
+                                    <div class="dropdown-divider"></div>
+                                    <a href="{{ url_for('admin_dashboard_page') }}" class="dropdown-item admin-link">⚡ Admin Center</a>
+                                {% endif %}
+                                <div class="dropdown-divider"></div>
+                                <a href="{{ url_for('logout') }}" class="dropdown-item text-danger">🚪 Logout</a>
+                            </div>
+                        </div>
+                    {% else %}
+                        <a href="{{ url_for('login_page') }}" class="btn-nav-secondary">Sign In</a>
+                        <a href="{{ url_for('register_page') }}" class="btn-nav-primary">Register Free</a>
+                    {% endif %}
+                </div>
+
+                <!-- Mobile Hamburger Toggle -->
+                <button type="button" class="mobile-toggle mobile-only" id="mobileMenuToggle" aria-label="Open mobile navigation">
+                    <span>☰</span>
+                </button>
+            </div>
+
+            <!-- Mobile Navigation Drawer -->
+            <div class="mobile-drawer hidden" id="mobileDrawer">
+                <nav class="mobile-nav-links">
+                    <a href="{{ url_for('home') }}" class="mobile-nav-link">🏠 Home</a>
+                    <a href="{{ url_for('plants_page') }}" class="mobile-nav-link">🌿 Browse Plants</a>
+                    <a href="{{ url_for('identify_page') }}" class="mobile-nav-link mobile-highlight">🍃 AI Identify Specimen</a>
+                    <a href="{{ url_for('compare_page') }}" class="mobile-nav-link">⚖️ Compare Species</a>
+                    <a href="{{ url_for('learn_page') }}" class="mobile-nav-link">📚 Educational Guide</a>
+                    <div class="mobile-divider"></div>
+                    {% if current_user %}
+                        <a href="{{ url_for('dashboard_page') }}" class="mobile-nav-link">📊 Dashboard</a>
+                        <a href="{{ url_for('favorites_page') }}" class="mobile-nav-link">❤️ Favorites</a>
+                        <a href="{{ url_for('history_page') }}" class="mobile-nav-link">🕒 Scan History</a>
+                        <a href="{{ url_for('profile_page') }}" class="mobile-nav-link">👤 My Profile</a>
+                        {% if current_user.role == 'admin' %}
+                            <a href="{{ url_for('admin_dashboard_page') }}" class="mobile-nav-link admin-highlight">⚙️ Admin Panel</a>
+                        {% endif %}
+                        <a href="{{ url_for('logout') }}" class="mobile-nav-link text-danger">🚪 Logout ({{ current_user.username }})</a>
+                    {% else %}
+                        <a href="{{ url_for('login_page') }}" class="mobile-nav-link">🔑 Sign In</a>
+                        <a href="{{ url_for('register_page') }}" class="mobile-nav-link mobile-btn-register">✨ Create Account</a>
+                    {% endif %}
+                </nav>
+            </div>
+        </header>
+
+        <!-- Flash Notifications -->
+        {% with messages = get_flashed_messages(with_categories=true) %}
+            {% if messages %}
+                <div class="container flash-container">
+                    {% for category, message in messages %}
+                        <div class="flash-alert flash-{{ category }}">
+                            <span>{% if category == 'error' %}⚠️{% elif category == 'info' %}ℹ️{% else %}✅{% endif %}</span>
+                            <span>{{ message }}</span>
+                        </div>
+                    {% endfor %}
+                </div>
+            {% endif %}
+        {% endwith %}
+
+        <!-- Main Page Content -->
+        <main class="page-body">
+            {% block content %}{% endblock %}
+        </main>
+
+        <!-- Educational & Medical Disclaimer Banner -->
+        <div class="disclaimer-banner">
+            <div class="container disclaimer-content">
+                <span class="disclaimer-icon">⚠️</span>
+                <p>
+                    <strong>Educational & Botanical Disclaimer:</strong> This application utilizes deep learning computer vision for botanical classification and presents historical classical Ayurvedic literature for educational and research purposes only. It is not intended to provide medical advice, diagnosis, or treatment. Never ingest or therapeutically apply unidentified plant specimens without consulting certified healthcare and Ayurveda professionals.
+                </p>
+            </div>
+        </div>
+
+    </div>
+
+    <!-- Global Toast Notification System -->
+    <div id="toastContainer" class="toast-container" aria-live="polite"></div>
+
+    <!-- Global Client Logic -->
+    <script>
+        // Global Toast Notification Helper
+        function showToast(message, type = "success") {
+            const container = document.getElementById("toastContainer");
+            if (!container) return;
+            const toast = document.createElement("div");
+            toast.className = `toast-item toast-${type}`;
+            const icon = type === "success" ? "✓" : (type === "error" ? "✕" : "ℹ");
+            toast.innerHTML = `<span class="toast-icon">${icon}</span><span class="toast-msg">${message}</span>`;
+            container.appendChild(toast);
+            setTimeout(() => {
+                toast.classList.add("toast-fade-out");
+                setTimeout(() => toast.remove(), 400);
+            }, 3500);
+        }
+
+        // User Menu Dropdown Toggle
+        const userMenuToggle = document.getElementById("userMenuToggle");
+        const userDropdown = document.getElementById("userDropdown");
+        if (userMenuToggle && userDropdown) {
+            userMenuToggle.addEventListener("click", (e) => {
+                e.stopPropagation();
+                userDropdown.classList.toggle("hidden");
+            });
+            document.addEventListener("click", (e) => {
+                if (!e.target.closest("#userMenuWrapper")) {
+                    userDropdown.classList.add("hidden");
+                }
+            });
+        }
+
+        // Mobile Menu Drawer Toggle
+        const mobileToggle = document.getElementById("mobileMenuToggle");
+        const mobileDrawer = document.getElementById("mobileDrawer");
+        if (mobileToggle && mobileDrawer) {
+            mobileToggle.addEventListener("click", () => {
+                mobileDrawer.classList.toggle("hidden");
+            });
+        }
+
+        // Global Favorite Toggle Handler
+        async function togglePlantFavorite(plantId, buttonElement) {
+            try {
+                const res = await fetch(`/api/favorites/${plantId}`, {
+                    method: "POST",
+                    headers: { "Content-Type": "application/json" }
+                });
+                if (res.status === 401) {
+                    showToast("Please sign in to save plants to your favorites.", "info");
+                    setTimeout(() => window.location.href = `/login?next=${encodeURIComponent(window.location.pathname)}`, 1200);
+                    return;
+                }
+                const data = await res.json();
+                if (data.success) {
+                    if (data.is_favorite) {
+                        buttonElement.classList.add("active");
+                        buttonElement.title = "Remove from Favorites";
+                        showToast(data.message || "Saved to favorites!", "success");
+                    } else {
+                        buttonElement.classList.remove("active");
+                        buttonElement.title = "Add to Favorites";
+                        showToast(data.message || "Removed from favorites.", "info");
+                    }
+                } else {
+                    showToast(data.error || "Failed to update favorite status", "error");
+                }
+            } catch (err) {
+                showToast("Network error updating favorites", "error");
+            }
+        }
+    </script>
+    {% block scripts %}{% endblock %}
+</body>
+</html>
